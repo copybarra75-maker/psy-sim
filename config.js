@@ -5,5 +5,6 @@
 // Пока поля пустые, игра работает без входа и хранит прогресс только в этом браузере.
 window.PSY_CONFIG = {
   supabaseUrl: 'https://ridnjocooxhmxoqazmwh.supabase.co',
+  google: false, // включить, когда в Supabase настроен провайдер Google
   supabaseKey: 'sb_publishable_40K89fncF90_-j5Td_NzMg_w5JlPqNs'
 };
