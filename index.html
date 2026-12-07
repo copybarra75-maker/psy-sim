@@ -690,14 +690,14 @@ function acctModal(msg) {
     <p class="note">${cloudErr ? 'Ошибка облака: ' + esc(cloudErr) : cloudAt ? 'Последнее сохранение в облаке: ' + tm(cloudAt) : 'Сохранение в облаке появится после первого хода.'}</p>
     <button class="btn opt" data-auth="out">Выйти<small>прогресс останется в облаке</small></button>`;
   else body = `<p>Войдите, чтобы прогресс хранился в облаке и не терялся при смене устройства. Без входа игра тоже работает.</p>
-    <button class="btn opt main" data-auth="google">Войти через Google</button>
-    <div class="fld"><label for="em">Или по почте: пришлём ссылку для входа</label><input id="em" type="email" autocomplete="email" placeholder="you@example.com"></div>
-    <button class="btn opt" data-auth="mail">Прислать ссылку</button>`;
+    ${CFG.google ? '<button class="btn opt main" data-auth="google">Войти через Google</button>' : ''}
+    <div class="fld"><label for="em">${CFG.google ? 'Или по почте' : 'По почте'}: пришлём ссылку для входа</label><input id="em" type="email" autocomplete="email" placeholder="you@example.com"></div>
+    <button class="btn opt ${CFG.google ? '' : 'main'}" data-auth="mail">Прислать ссылку</button>`;
   $('#ov').innerHTML = `<div class="ov" data-acct role="dialog" aria-modal="true" aria-label="Аккаунт"><div class="mod"><h2>${user ? 'Аккаунт' : hasCfg() ? 'Вход' : 'Меню'}</h2>
     ${msg ? `<p class="${msg.bad ? 'warn' : 'res'}">${esc(msg.t)}</p>` : ''}${body}
     ${isEmpty(S) ? '' : '<button class="btn opt" data-auth="new">Начать новую игру<small>текущая партия будет стёрта</small></button>'}
     <button class="btn opt" data-auth="close">Закрыть</button></div></div>`;
-  ($('#ov [data-auth="google"]') || $('#ov [data-auth="close"]')).focus();
+  ($('#ov [data-auth="google"]') || $('#em') || $('#ov [data-auth="close"]')).focus();
 }
 
 async function authAct(a) {
