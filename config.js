@@ -4,6 +4,6 @@
 // НИКОГДА не вставляйте сюда secret- или service_role-ключ.
 // Пока поля пустые, игра работает без входа и хранит прогресс только в этом браузере.
 window.PSY_CONFIG = {
-  supabaseUrl: '',
+  supabaseUrl: 'https://ridnjocooxhmxoqazmwh.supabase.co',
   supabaseKey: ''
 };
