@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Симулятор психолога</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Rubik:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: сатирическая, тёплая, немного абсурдная — кабинет психолога глазами иронии
+   IDEA: карточка клиента и колода техник на столе кабинета
+   PICTURE: SVG-кабинет: кушетка, кресло, фикус, часы; клиент и герой говорят репликами
+   COLOUR and TYPE: сливовый фон кабинета, горчичный акцент, бирюзовый для светлых шкал; Unbounded + Rubik
+   LAYOUT: шапка, слева шкалы героя, справа кабинет и действия; на телефоне всё в столбик */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6edf1,#1b1320);--ink:light-dark(#26131f,#f3e7ed);--mut:light-dark(#6d5563,#b9a3b0);
+--card:light-dark(#ffffff,#271c2c);--line:light-dark(#e6d6de,#3b2c40);
+--plum:light-dark(#5a2a52,#c98bbd);--mus:#e2a52b;--teal:light-dark(#2d7d7a,#5fb7b2);--red:light-dark(#b8323f,#ec6b76)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Unbounded,Rubik,sans-serif;line-height:1.1;margin:0 0 .5em;text-wrap:balance}
+h1{font-size:clamp(26px,4vw,40px)}h2{font-size:22px}h3{font-size:16px}
+button,select,input{font:inherit;font-size:16px}
+.top{background:var(--plum);color:#fff;padding:14px max(4vw,16px);display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline}
+.top b{font-family:Unbounded,sans-serif;font-size:18px;margin-right:auto}
+.top span{white-space:nowrap}
+.wrap{max-width:1240px;margin:0 auto;padding:20px max(4vw,16px) 48px}
+.grid{display:grid;grid-template-columns:280px minmax(0,1fr);gap:24px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.side{order:2}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.side h3{margin-top:14px}.side h3:first-child{margin-top:0}
+.bar{display:grid;grid-template-columns:118px minmax(0,1fr) 30px;gap:8px;align-items:center;font-size:13px;margin:4px 0}
+.bar i{display:block;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.bar i b{display:block;height:100%;border-radius:4px;background:var(--teal)}
+.bar.neg i b{background:var(--red)}.bar.rs i b{background:var(--mus)}
+.bar em{font-style:normal;text-align:right;color:var(--mut)}
+.btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-align:left}
+.btn:hover:not(:disabled){border-color:var(--plum)}
+.btn:focus-visible,.opt:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--mus);outline-offset:2px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.main{background:var(--plum);color:#fff;border-color:var(--plum);font-weight:600}
+.btn small{display:block;color:var(--mut);font-size:13px}.btn.main small,.btn.on small{color:#f1dbe9}
+.acts{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.clients{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.cl{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card)}
+.cl p{margin:4px 0 8px;font-size:14px;color:var(--mut)}
+.cl .bar{grid-template-columns:76px minmax(0,1fr) 30px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sec{margin-top:22px}
+.slots{display:inline-flex;gap:5px;vertical-align:middle}.slots i{width:14px;height:14px;border-radius:50%;background:var(--mus)}.slots i.u{background:var(--line)}
+.scene{position:relative;border-radius:14px;overflow:hidden;background:var(--plum)}
+.scene svg{display:block;width:100%;height:auto}
+.bub{position:absolute;max-width:46%;background:#fff;color:#26131f;border-radius:14px;padding:10px 14px;font-size:15px;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.bub.cli{left:3%;top:6%}.bub.her{right:3%;top:6%;background:#ffe6a8}
+.bub small{display:block;font-size:12px;color:#7a5f6e;margin-bottom:2px}
+@media(max-width:600px){.bub{position:static;max-width:none;margin:8px}.scene{background:var(--plum)}}
+.hand{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-top:14px}
+.crd{border:2px solid var(--plum);border-radius:12px;padding:12px;background:var(--card);color:var(--ink);cursor:pointer;text-align:left;min-height:150px;display:flex;flex-direction:column;gap:4px}
+.crd:hover{transform:translateY(-3px)}.crd:focus-visible{outline:3px solid var(--mus)}
+.crd .d{font-size:12px;color:var(--mut)}.crd b{font-size:15px}.crd .ch{margin-top:auto;font-weight:600}
+.lo{color:var(--red)}.mid{color:var(--mus)}.hi{color:var(--teal)}
+.res{margin-top:14px;padding:14px;border-radius:12px;border-left:6px solid var(--teal);background:var(--card)}
+.res.bad{border-left-color:var(--red)}
+.ov{position:fixed;inset:0;background:rgba(20,8,18,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+.mod{background:var(--card);color:var(--ink);border-radius:16px;max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:22px}
+.mod ul{padding-left:20px}.mod li{margin:3px 0}
+.opt{display:block;width:100%;margin:8px 0}
+.warn{color:var(--red);font-weight:500}
+.fld{display:grid;gap:6px;margin:12px 0}.fld input,.fld select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}.btn.on{background:var(--plum);color:#fff;border-color:var(--plum)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+.tag{display:inline-block;padding:2px 10px;border-radius:20px;background:var(--line);font-size:13px;margin:2px}
+.help{border:2px solid var(--teal);border-radius:12px;padding:14px;margin-top:14px}
+.note{font-size:13px;color:var(--mut)}
+@media(prefers-reduced-motion:reduce){.crd:hover{transform:none}}
+</style>
+</head>
+<body>
+<div id="app"><div class="wrap"><h1>Симулятор психолога</h1><p>Загрузка…</p></div></div>
+<div id="ov"></div>
+<script>
+{
+const MAXM = 36; // длина игры в месяцах: меняйте здесь
+const SLOTS = 6, LIFE = 25000, PRICES = [2500, 5000, 9000];
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const clamp = v => Math.max(0, Math.min(100, Math.round(v)));
+const rub = v => (v < 0 ? '−' : '') + Math.abs(Math.round(v)).toLocaleString('ru-RU') + ' ₽';
+
+const LBL = {know:'Знания',emp:'Эмпатия',exp:'Опыт',intu:'Интуиция',refl:'Рефлексия',eth:'Этичность',char:'Харизма',
+  fear:'Страх',anger:'Гнев',cyn:'Цинизм',conf:'Самоуверенность',fat:'Усталость',burn:'Выгорание',anx:'Тревога',lone:'Одиночество',
+  rep:'Репутация',fame:'Известность',close:'Близость',money:'Деньги'};
+const POS = ['know','emp','exp','intu','refl','eth','char'];
+const NEG = ['fear','anger','cyn','conf','fat','burn','anx','lone'];
+const RES = ['rep','fame','close'];
+
+const DIRS = {
+  psa:{n:'Психоанализ',d:'Кушетка, долгие паузы и семь лет терапии.',p:'Классический аналитик: кушетка, бородка и твёрдая уверенность, что всё дело в маме.',m:{know:5,refl:5}},
+  jung:{n:'Юнгианский анализ',d:'Сны, архетипы и много мифологии.',p:'Толкователь снов: в каждом сне видите архетип, в каждом коте — Тень.',m:{intu:10}},
+  gest:{n:'Гештальт',d:'Здесь и сейчас. А теперь — пустой стул.',p:'Гештальтист: «А что вы чувствуете, когда я спрашиваю, что вы чувствуете?»',m:{emp:5}},
+  cbt:{n:'КПТ',d:'Таблицы, домашки и доказательная база.',p:'Когнитивщик: у вас есть таблица на любой случай жизни, включая этот.',m:{know:5}},
+  exist:{n:'Экзистенциальный подход',d:'Смерть, свобода, смысл. Чай будете?',p:'Экзистенциалист: чай, Франкл и неудобные вопросы о смысле.',m:{refl:5}},
+  hyp:{n:'Гипноз',d:'Ваши веки тяжелеют… Быстро и эффектно.',p:'Гипнотерапевт: говорите медленно… очень медленно… и берёте предоплату.',m:{fame:5}},
+  nlp:{n:'НЛП',d:'Якоря и рефрейминг. Модно, коллеги морщатся.',p:'Нейролингвист: якорь на успех уже стоит, осталось найти клиентов.',m:{fame:10,eth:-10}},
+  roj:{n:'Клиент-центрированный подход',d:'Безусловное принятие. Клиенты вас обожают.',p:'Роджерианец: принимаете всех безусловно, даже тех, кто не платит.',m:{emp:10}},
+  emdr:{n:'ДПДГ',d:'Следите за пальцем. Сильнее всего на травме.',p:'Специалист по ДПДГ: палец ходит влево-вправо, травмы — на выход.',m:{know:5}},
+  schema:{n:'Схема-терапия',d:'Режимы, схемы и трудные клиенты.',p:'Схема-терапевт: видите режимы у всех, включая кассира в «Пятёрочке».',m:{know:5}}
+};
+
+// b — базовый шанс, p — сила, r — нужное доверие, t — стиль
+const CARDS = [
+  {id:'listen',d:'base',n:'Активное слушание',b:70,p:6,r:0,t:'warm',l:'Угу. Расскажите об этом подробнее.'},
+  {id:'reflect',d:'base',n:'Эмпатическое отражение',b:60,p:9,r:10,t:'warm',l:'Похоже, вам очень обидно. И немного страшно.'},
+  {id:'advice',d:'base',n:'Дать совет',b:35,p:10,r:0,t:'fast',l:'А вы просто перестаньте так переживать.'},
+  {id:'silence',d:'base',n:'Многозначительное молчание',b:55,p:7,r:15,t:'deep',l:'…'},
+  {id:'psa1',d:'psa',n:'Свободные ассоциации',b:60,p:12,r:20,t:'deep',l:'Говорите всё, что приходит в голову. Даже про маму.'},
+  {id:'psa2',d:'psa',n:'Интерпретация',b:45,p:22,r:40,t:'deep',l:'Возможно, ваш начальник — это ваш отец. Время вышло.'},
+  {id:'jung1',d:'jung',n:'Анализ сновидений',b:55,p:16,r:25,t:'mystic',l:'Змей во сне — это ваша Тень. Или просто змей.'},
+  {id:'jung2',d:'jung',n:'Активное воображение',b:45,p:22,r:40,t:'mystic',l:'Закройте глаза и спросите у Анимы, чего она хочет.'},
+  {id:'gest1',d:'gest',n:'Что вы чувствуете?',b:65,p:10,r:10,t:'feel',l:'Что вы чувствуете прямо сейчас? А сейчас?'},
+  {id:'gest2',d:'gest',n:'Пустой стул',b:40,p:26,r:50,t:'feel',l:'Вот стул. На нём ваша мама. Скажите ей всё.'},
+  {id:'cbt1',d:'cbt',n:'Сократический диалог',b:60,p:16,r:20,t:'cog',l:'А какие у вас доказательства, что вас все ненавидят?'},
+  {id:'cbt2',d:'cbt',n:'Домашнее задание',b:65,p:14,r:15,t:'cog',l:'Вот таблица мыслей. К следующей встрече — тридцать записей.'},
+  {id:'ex1',d:'exist',n:'Вопрос о смысле',b:50,p:18,r:35,t:'meaning',l:'Ради чего вы встаёте по утрам? Кроме будильника.'},
+  {id:'ex2',d:'exist',n:'Принятие свободы',b:45,p:22,r:45,t:'meaning',l:'Вы свободны. Это и ужасно, и прекрасно. С вас пять тысяч.'},
+  {id:'hyp1',d:'hyp',n:'Транс',b:50,p:24,r:30,t:'fast',l:'Ваши веки тяжелеют… тяжелеют… вы переводите оплату…'},
+  {id:'hyp2',d:'hyp',n:'Терапевтическая метафора',b:65,p:14,r:15,t:'fast',l:'Жил-был кактус, который боялся обнимашек…'},
+  {id:'nlp1',d:'nlp',n:'Якорение',b:55,p:18,r:10,t:'fast',l:'Сожмите кулак и вспомните успех. Всё, вы успешны.'},
+  {id:'nlp2',d:'nlp',n:'Рефрейминг',b:60,p:14,r:10,t:'cog',l:'Это не провал. Это бесплатный опыт!'},
+  {id:'roj1',d:'roj',n:'Безусловное принятие',b:80,p:10,r:0,t:'warm',l:'Я принимаю вас любым. Даже опоздавшим на сорок минут.'},
+  {id:'roj2',d:'roj',n:'Конгруэнтность',b:65,p:14,r:20,t:'warm',l:'Честно? Я тоже иногда боюсь начальников.'},
+  {id:'emdr1',d:'emdr',n:'Билатеральная стимуляция',b:45,p:30,r:55,t:'trauma',l:'Следите за пальцем. Влево. Вправо. Травма, на выход.'},
+  {id:'emdr2',d:'emdr',n:'Безопасное место',b:75,p:10,r:10,t:'trauma',l:'Представьте место, где вам спокойно. Нет, не холодильник.'},
+  {id:'sch1',d:'schema',n:'Работа с режимами',b:45,p:24,r:45,t:'deep',l:'Сейчас говорит ваш Наказывающий Критик. Давайте его выслушаем.'},
+  {id:'sch2',d:'schema',n:'Ограниченное родительство',b:55,p:16,r:30,t:'warm',l:'Я здесь, и я на вашей стороне.'}
+];
+const CARD = Object.fromEntries(CARDS.map(c => [c.id, c]));
+
+const CLIENTS = [
+  {n:'Марина',a:'29 лет',q:'Мне тревожно, что мне тревожно.',pr:60,tr:30,like:['warm','cog','trauma'],dis:['meaning'],col:'#e58fa8',
+   ok:['Ой. А ведь правда. Можно я это запишу?','Кажется, впервые за неделю я выдохнула.'],no:['Вот теперь мне ещё тревожнее.','Я, наверное, что-то не так делаю…']},
+  {n:'Пётр',a:'47 лет, топ-менеджер',q:'Жена сказала сходить. У меня сорок минут.',pr:55,tr:20,like:['cog','fast'],dis:['feel','mystic'],col:'#6c8fc8',vip:true,
+   ok:['Хм. Это… эффективно. Продолжаем.','Ладно, это стоит своих денег.'],no:['Я плачу не за то, чтобы сидеть на стуле с мамой.','Это KPI не двигает.']},
+  {n:'Аркадий',a:'52 года, эзотерик',q:'Мне снится змей. Это знак?',pr:50,tr:35,like:['mystic','meaning'],dis:['cog'],col:'#8a6cc8',
+   ok:['Я так и знал, что Вселенная привела меня к вам!','Змей одобряет.'],no:['Таблица мыслей? Это блокирует мою чакру.','Вы слишком рациональны для моей ауры.']},
+  {n:'Кристина',a:'24 года, блогер',q:'Хочу проработать травму. Можно я сниму сторис?',pr:45,tr:25,like:['fast','feel'],dis:['deep'],col:'#f2a65a',
+   ok:['Это огонь, это прямо на рилс!','Подписчики будут в восторге. И я тоже.'],no:['Скучно. У меня упали охваты от этой сессии.','А побыстрее можно? У меня эфир.']},
+  {n:'Егор',a:'15 лет',q:'Меня родители заставили.',pr:50,tr:10,like:['warm','fast'],dis:['deep','cog'],col:'#5fb7b2',
+   ok:['…Ладно. Вы норм.','Можно я в следующий раз приду сам?'],no:['Кринж.','Вы как моя мама, только за деньги.']},
+  {n:'Ольга',a:'38 лет',q:'Ничего не хочется. Даже к вам.',pr:70,tr:25,like:['warm','meaning','trauma'],dis:['fast'],col:'#9aa7b5',
+   ok:['Странно, но мне чуть-чуть легче.','Я, пожалуй, приду ещё.'],no:['Я так и думала, что не поможет.','Просто перестать переживать? Спасибо.']},
+  {n:'Виктор',a:'44 года',q:'Все психологи — шарлатаны. Докажите обратное.',pr:65,tr:5,like:['cog'],dis:['warm','mystic','feel'],col:'#b85a4a',hard:true,
+   ok:['Хм. Допустим. Но я всё равно не верю.','Ну… это было логично.'],no:['Ха! Так и знал. Шарлатанство.','Я напишу об этом в отзыве. Длинном.']},
+  {n:'Светлана',a:'41 год, после развода',q:'Он ушёл, а я не понимаю, кто я теперь.',pr:65,tr:30,like:['trauma','feel','warm'],dis:['fast'],col:'#d98fc0',
+   ok:['Я впервые за полгода поплакала. Это хорошо?','Кажется, я начинаю себя узнавать.'],no:['Вы прямо как он. Тоже не слышите.','Мне не нужны советы, мне их и так дают все.']},
+  {n:'Ирина Аркадьевна',a:'56 лет, VIP',q:'Мой прошлый терапевт не справился. Надеюсь, вы лучше.',pr:70,tr:15,like:['deep','meaning'],dis:['fast'],col:'#c9a227',vip:true,hard:true,
+   ok:['Неплохо. Мой прошлый так не умел.','Вы мне нравитесь. Не зазнавайтесь.'],no:['Мой прошлый терапевт говорил то же самое. Его больше нет в моей жизни.','Я рассчитывала на большее за эти деньги.']}
+];
+
+const QUIZ = [
+  {q:'Что вам интереснее всего в человеке?',a:[['Детство и прошлое',{psa:2,schema:1}],['Мысли и привычки',{cbt:2,nlp:1}],['Чувства здесь и сейчас',{gest:2,roj:1}],['Смысл жизни',{exist:2,jung:1}],['Тело и травмы',{emdr:2,hyp:1}]]},
+  {q:'Научные доказательства — это…',a:[['Святое',{cbt:2,emdr:1,schema:1}],['Важно, но практика важнее',{gest:1,roj:1,schema:1}],['Главное, чтобы клиенту помогло',{hyp:1,nlp:2}],['Наука многого не знает',{jung:2,exist:1}]]},
+  {q:'Сколько вы готовы работать с одним клиентом?',a:[['Годы',{psa:2,jung:1}],['Несколько месяцев',{gest:1,exist:1,schema:1,roj:1}],['10–20 встреч',{cbt:2,emdr:1}],['Одна мощная сессия',{nlp:2,hyp:2}]]},
+  {q:'Что вы читали последним?',a:[['Фрейда',{psa:2}],['Юнга',{jung:2}],['Франкла',{exist:2}],['Книгу про привычки',{cbt:2}],['Телеграм-канал про успех',{nlp:2,hyp:1}]]},
+  {q:'Ваша мечта?',a:[['Кабинет благодарных клиентов',{roj:2,gest:1}],['Кафедра и научные статьи',{cbt:1,schema:2,emdr:1}],['Миллион подписчиков',{nlp:1,hyp:2}],['Своя школа',{gest:1,psa:1,jung:1}],['Понять наконец себя',{exist:2,psa:1}]]}
+];
+
+const FORMATS = {
+  clinic:{n:'Психолог в клинике',d:'Аренды нет, клиентов дают, но клиника берёт 40%.',rent:0,cut:.4,q:1},
+  priv:{n:'Частная практика',d:'Аренда кабинета 30 000 ₽ в месяц, всё остальное ваше.',rent:30000,cut:0,q:0},
+  online:{n:'Онлайн-платформа',d:'Аренда 5 000 ₽, много заявок, комиссия 25%.',rent:5000,cut:.25,q:1}
+};
+
+let S = null, Q = [];
+
+function fresh() {
+  return {stage:'create', step:0, name:'', sex:'f', age:'mid', qi:0, score:{}, dir:null, fmt:'priv', price:1,
+    st:{know:30,emp:40,exp:0,intu:20,refl:25,eth:60,char:30,fear:30,anger:10,cyn:5,conf:20,fat:10,burn:0,anx:25,lone:40,rep:10,fame:5,close:0},
+    money:150000, month:1, slots:SLOTS, lv:{}, xp:{}, deck:[], clients:[], queue:[], ad:0, home:false,
+    partner:false, married:false, book:false, complaints:0, debt:0, warns:0, firstWarn:0, warned:{}, view:null, retire:false, uid:1};
+}
+const g = (f, m) => S.sex === 'f' ? f : m;
+const ageMul = () => ({young:.8, mid:1, old:1.25})[S.age];
+
+function ch(o) {
+  const out = [];
+  for (const k in o) {
+    const v = o[k]; if (!v) continue;
+    if (k === 'money') { S.money += v; out.push((v > 0 ? '+' : '') + rub(v)); continue; }
+    S.st[k] = clamp(S.st[k] + v);
+    out.push((v > 0 ? '+' : '−') + Math.abs(v) + ' ' + LBL[k]);
+  }
+  return out.join(', ');
+}
+
+function newClient() {
+  const t = pick(CLIENTS);
+  const ageBonus = ({young:-10, mid:0, old:10})[S.age];
+  return {id:S.uid++, t, pr:t.pr + rnd(15), tr:Math.max(0, t.tr + ageBonus + rnd(10)), seen:false, n:0};
+}
+
+function lvl(d) { return d === 'base' ? Math.floor(S.st.exp / 20) : (S.lv[d] || 0); }
+function chance(card, cl) {
+  const st = S.st, t = cl.t;
+  let c = card.b + lvl(card.d) * 5 + st.emp / 5 + st.know / 10 + Math.min(15, (cl.tr - card.r) / 2);
+  if (t.like.includes(card.t)) c += 20;
+  if (t.dis.includes(card.t)) c -= 20;
+  c -= st.fat / 3 + st.cyn / 4 + Math.max(0, st.conf - 30) / 3;
+  return Math.max(5, Math.min(95, Math.round(c)));
+}
+function chanceLbl(c) {
+  if (S.st.refl >= 50) return `<span class="${c < 35 ? 'lo' : c < 65 ? 'mid' : 'hi'}">${c}%</span>`;
+  return c < 35 ? '<span class="lo">Шанс низкий</span>' : c < 65 ? '<span class="mid">Шанс средний</span>' : '<span class="hi">Шанс высокий</span>';
+}
+
+function bar(k, cls) { return `<div class="bar ${cls}"><span>${LBL[k]}</span><i><b style="width:${S.st[k]}%"></b></i><em>${S.st[k]}</em></div>`; }
+function mini(lbl, v, cls) { return `<div class="bar ${cls}"><span>${lbl}</span><i><b style="width:${clamp(v)}%"></b></i><em>${clamp(v)}</em></div>`; }
+
+function scene(cl) {
+  const col = cl ? cl.t.col : '#c98bbd';
+  return `<svg viewBox="0 0 800 340" role="img" aria-label="Кабинет психолога">
+  <rect width="800" height="340" fill="#4a2244"/><rect y="250" width="800" height="90" fill="#3a1a35"/>
+  <rect x="560" y="40" width="150" height="120" rx="6" fill="#7fb4c9"/><rect x="560" y="40" width="150" height="120" rx="6" fill="none" stroke="#2a1026" stroke-width="8"/><line x1="635" y1="40" x2="635" y2="160" stroke="#2a1026" stroke-width="6"/>
+  <circle cx="400" cy="70" r="26" fill="#f3e7ed"/><line x1="400" y1="70" x2="400" y2="54" stroke="#2a1026" stroke-width="3"/><line x1="400" y1="70" x2="412" y2="76" stroke="#2a1026" stroke-width="3"/>
+  <rect x="300" y="110" width="200" height="60" rx="4" fill="#5a2a52"/><text x="400" y="146" text-anchor="middle" font-size="16" fill="#e2a52b" font-family="Unbounded,sans-serif">ДИПЛОМ</text>
+  <rect x="70" y="210" width="290" height="60" rx="18" fill="#b8464f"/><rect x="60" y="178" width="70" height="92" rx="20" fill="#9c3a44"/><rect x="70" y="262" width="12" height="30" fill="#2a1026"/><rect x="340" y="262" width="12" height="30" fill="#2a1026"/>
+  <g transform="translate(200 120)"><ellipse cx="0" cy="96" rx="64" ry="14" fill="rgba(0,0,0,.25)"/><rect x="-42" y="30" width="84" height="74" rx="30" fill="${col}"/><circle cx="0" cy="12" r="26" fill="#f2c9a8"/><path d="M-26 6 Q0 -30 26 6" fill="#3a2230"/></g>
+  <rect x="520" y="190" width="120" height="90" rx="24" fill="#2d7d7a"/><rect x="510" y="160" width="40" height="120" rx="16" fill="#246663"/>
+  <g transform="translate(580 150)"><rect x="-34" y="30" width="68" height="80" rx="26" fill="#e2a52b"/><circle cx="0" cy="12" r="24" fill="#f2c9a8"/><rect x="-18" y="6" width="36" height="9" rx="4" fill="none" stroke="#2a1026" stroke-width="3"/><path d="M-24 0 Q0 -30 24 0" fill="#5a2a52"/></g>
+  <rect x="700" y="230" width="44" height="50" rx="6" fill="#b8464f"/><path d="M722 230 C700 190 690 170 708 150 M722 230 C730 180 750 170 760 150 M722 230 C722 200 716 170 724 140" stroke="#5fb7b2" stroke-width="10" fill="none" stroke-linecap="round"/>
+  </svg>`;
+}
+
+function render() {
+  const app = $('#app');
+  if (S.stage === 'create') { app.innerHTML = createView(); return; }
+  if (S.stage === 'end') { app.innerHTML = endView(); return; }
+  app.innerHTML = `<div class="top"><b>Симулятор психолога</b><span>${esc(S.name)}, ${DIRS[S.dir].n}</span><span>Месяц ${S.month} из ${MAXM}</span><span>${rub(S.money)}</span></div>
+  <div class="wrap"><div class="grid"><aside class="side panel">${sideView()}</aside><main>${S.view ? sessionView() : planView()}</main></div></div>`;
+}
+
+function sideView() {
+  return `<h3>Светлые качества</h3>${POS.map(k => bar(k, '')).join('')}
+  <h3>Тёмные стороны</h3>${NEG.map(k => bar(k, 'neg')).join('')}
+  <h3>Мир вокруг</h3>${RES.map(k => bar(k, 'rs')).join('')}
+  <p class="note">Направления: ${Object.keys(S.lv).map(d => `<span class="tag">${DIRS[d].n}, ур. ${S.lv[d]}</span>`).join(' ')}</p>
+  <p class="note">${S.married ? g('Замужем', 'Женат') : S.partner ? 'В отношениях' : 'Одиночество'}${S.book ? ' · пишет книгу' : ''}${S.complaints ? ' · жалоб: ' + S.complaints : ''}</p>`;
+}
+
+function slotsView() { return `<span class="slots" aria-label="Слотов: ${S.slots}">${Array.from({length:SLOTS}, (_, i) => `<i class="${i < S.slots ? '' : 'u'}"></i>`).join('')}</span>`; }
+
+const ACTS = [
+  {id:'rest',n:'Отдых',d:'1 слот: −25 Усталость, −5 Тревога',s:1,c:0},
+  {id:'home',n:'Личная жизнь',d:'1 слот: свидание или вечер с партнёром',s:1,c:0},
+  {id:'sup',n:'Супервизия',d:'1 слот, 8 000 ₽: −Цинизм, −Самоуверенность',s:1,c:8000},
+  {id:'ther',n:'Личная терапия',d:'1 слот, 6 000 ₽: −Тревога, −Выгорание',s:1,c:6000},
+  {id:'smm',n:'Соцсети',d:'1 слот: +Известность, +Самоуверенность',s:1,c:0},
+  {id:'lect',n:'Лекция',d:'1 слот: проверка Харизмы',s:1,c:0},
+  {id:'ads',n:'Таргет-реклама',d:'25 000 ₽: +2 заявки в следующем месяце',s:0,c:25000},
+  {id:'train',n:'Тренинг',d:'1 слот, 20 000 ₽: +уровень своего направления',s:1,c:20000},
+  {id:'course',n:'Курс нового направления',d:'2 слота, 60 000 ₽: новые карты',s:2,c:60000}
+];
+
+function planView() {
+  const f = FORMATS[S.fmt];
+  const cls = S.clients.map(c => `<div class="cl"><b>${c.t.n}</b>, ${c.t.a}${c.t.vip ? ' · VIP' : ''}${c.t.hard ? ' · трудный' : ''}<p>«${c.t.q}»</p>
+    ${mini('Проблема', c.pr, 'neg')}${mini('Доверие', c.tr, '')}
+    <button class="btn main" data-s="${c.id}" ${c.seen || S.slots < 1 ? 'disabled' : ''}>${c.seen ? 'Сессия в этом месяце была' : 'Провести сессию'}<small>1 слот, ${rub(PRICES[S.price] * 4 * (c.t.vip ? 2 : 1) * (1 - f.cut))}</small></button></div>`).join('');
+  const qs = S.queue.map((c, i) => `<div class="cl"><b>${c.t.n}</b>, ${c.t.a}<p>«${c.t.q}»</p><button class="btn" data-q="${i}" ${S.clients.length >= 8 ? 'disabled' : ''}>Взять в работу<small>не тратит слот</small></button></div>`).join('');
+  const canRetire = S.married || S.money >= 1500000;
+  return `<div class="row"><h2 style="margin:0">Месяц ${S.month}</h2>${slotsView()}<span class="note">Осталось слотов: ${S.slots}</span></div>
+  <div class="sec"><h3>Ваши клиенты</h3>${cls ? `<div class="clients">${cls}</div>` : '<p class="note">Клиентов пока нет. Возьмите кого-нибудь из очереди.</p>'}</div>
+  <div class="sec"><h3>Очередь заявок</h3>${qs ? `<div class="clients">${qs}</div>` : '<p class="note">Заявок нет. Помогут реклама, соцсети и репутация.</p>'}</div>
+  <div class="sec"><h3>Другие дела</h3><div class="acts">${ACTS.map(a => `<button class="btn" data-a="${a.id}" ${S.slots < a.s || S.money < a.c || (a.id === 'ads' && S.ad) ? 'disabled' : ''}><b>${a.n}</b><small>${a.d}</small></button>`).join('')}</div></div>
+  <div class="sec row"><label class="fld" style="margin:0">Цена встречи<select id="price">${PRICES.map((p, i) => `<option value="${i}" ${i === S.price ? 'selected' : ''}>${rub(p)}</option>`).join('')}</select></label>
+  <button class="btn main" data-end="1">Закончить месяц<small>расходы: ${rub(f.rent + LIFE)}</small></button>
+  ${canRetire ? `<button class="btn" data-retire="1">Закрыть практику<small>${S.married ? 'семья важнее' : 'накоплений хватит'}</small></button>` : ''}</div>
+  <p class="note">${f.n}. ${f.d}</p>`;
+}
+
+function sessionView() {
+  const v = S.view, cl = S.clients.find(c => c.id === v.ci);
+  let body;
+  if (v.phase === 'choose') {
+    body = `<p class="note">Выберите технику. Её текст станет вашей репликой.</p><div class="hand">${v.hand.map(id => { const c = CARD[id]; return `<button class="crd" data-c="${id}"><span class="d">${c.d === 'base' ? 'Базовая' : DIRS[c.d].n}</span><b>${c.n}</b><span>«${c.l}»</span><span class="ch">${chanceLbl(chance(c, cl))}</span></button>`; }).join('')}</div>`;
+  } else {
+    body = `<div class="res ${v.good ? '' : 'bad'}"><b>${v.title}</b><p>${v.fx}</p>${v.extra ? `<p><b>${v.extra}</b></p>` : ''}<button class="btn main" data-back="1">Вернуться к делам</button></div>`;
+  }
+  return `<div class="scene">${scene(cl)}<div class="bub cli"><small>${cl.t.n}</small>${v.cline}</div>${v.hline ? `<div class="bub her"><small>${esc(S.name)}</small>${v.hline}</div>` : ''}</div>
+  <div class="row" style="margin-top:12px"><div style="flex:1 1 220px">${mini('Проблема', cl.pr, 'neg')}</div><div style="flex:1 1 220px">${mini('Доверие', cl.tr, '')}</div></div>${body}`;
+}
+
+function startSession(id) {
+  const cl = S.clients.find(c => c.id === id);
+  const deck = [...S.deck].sort(() => Math.random() - .5);
+  S.view = {ci:id, phase:'choose', hand:deck.slice(0, 4), cline:cl.n ? pick(['Ну, вот я снова здесь.', 'Здравствуйте. Неделя была так себе.', cl.t.q]) : cl.t.q, hline:''};
+  render();
+}
+
+function play(id) {
+  const v = S.view, cl = S.clients.find(c => c.id === v.ci), card = CARD[id], st = S.st;
+  const c = chance(card, cl), roll = 1 + rnd(100);
+  const f = FORMATS[S.fmt], pay = Math.round(PRICES[S.price] * 4 * (cl.t.vip ? 2 : 1) * (1 - f.cut));
+  S.slots--; cl.seen = true; cl.n++;
+  v.hline = card.l; v.phase = 'res';
+  const fx = [];
+  if (roll <= c) {
+    const dp = Math.round(card.p * (1 + lvl(card.d) * .1));
+    cl.pr = clamp(cl.pr - dp); cl.tr = clamp(cl.tr + 8);
+    v.good = true; v.title = `Сработало (бросок ${roll} при шансе ${c}%)`; v.cline = pick(cl.t.ok);
+    fx.push(`Проблема −${dp}, Доверие +8`, ch({exp:3, conf:2, emp:card.t === 'warm' ? 1 : 0}));
+    if (card.d !== 'base') { S.xp[card.d] = (S.xp[card.d] || 0) + 1; if (S.xp[card.d] % 5 === 0) { S.lv[card.d]++; fx.push(`уровень «${DIRS[card.d].n}» вырос до ${S.lv[card.d]}`); } }
+  } else if ((st.anger > 70 || st.cyn > 70) && roll > 90) {
+    cl.tr = clamp(cl.tr - 24); S.complaints++;
+    v.good = false; v.title = 'Срыв!'; v.cline = 'Вы сейчас на меня накричали?! Я буду жаловаться.';
+    fx.push('Доверие −24', ch({eth:-5, anger:-10, anx:6}), `жалоба в ассоциацию (всего ${S.complaints})`);
+  } else {
+    cl.tr = clamp(cl.tr - 12);
+    v.good = false; v.title = `Не вышло (бросок ${roll} при шансе ${c}%)`; v.cline = pick(cl.t.no);
+    fx.push('Доверие −12', ch(Math.random() < .5 ? {anx:3, conf:-1} : {anger:3, conf:-1}));
+  }
+  const hard = cl.t.hard ? 2 : 1;
+  fx.push(ch({money:pay, fat:Math.round(6 * ageMul() * hard), cyn:cl.t.hard ? 2 : 0}));
+  if (cl.pr <= 0) { v.extra = `${cl.t.n} завершает терапию. Отзыв: «Лучший психолог в городе!» ` + ch({rep:6, cyn:-3, emp:2, money:PRICES[S.price] * 2}); cl.gone = 1; }
+  else if (cl.tr <= 0) { v.extra = `${cl.t.n} уходит и оставляет отзыв: «Деньги на ветер». ` + ch({rep:-5, fear:5}); cl.gone = 1; }
+  v.fx = fx.filter(Boolean).join('; ') + '.';
+  render();
+}
+
+function act(id) {
+  const a = ACTS.find(x => x.id === id), st = S.st;
+  if (id === 'course') return courseModal();
+  if (id === 'train') return trainModal();
+  S.slots -= a.s; S.money -= a.c;
+  let t = '', r = '';
+  if (id === 'rest') { t = 'Отдых'; r = 'Вы весь день не отвечали на сообщения. Это было прекрасно. ' + ch({fat:-25, anx:-5}); }
+  if (id === 'sup') { t = 'Супервизия'; r = 'Супервизор мягко заметил, что вы «немного всемогущий». ' + ch({cyn:-8, conf:-10, refl:4, anger:-4}); }
+  if (id === 'ther') { t = 'Личная терапия'; r = 'Ваш терапевт спросил, что вы чувствуете. Вы впервые не стали отвечать по учебнику. ' + ch({anx:-10, burn:-6, refl:3, fear:-4, lone:-3}); }
+  if (id === 'smm') { t = 'Соцсети'; r = pick(['Пост «5 признаков, что ваш кот — нарцисс» набрал тысячу лайков.', 'Вы сняли рилс про границы. Его посмотрела мама и обиделась.']) + ' ' + ch({fame:4, conf:3, anx:2}); }
+  if (id === 'lect') { t = 'Лекция'; r = rnd(100) < 30 + st.char / 2 ? 'Зал смеялся в нужных местах и записывал. ' + ch({fame:5, rep:3, char:2}) : 'Проектор не включился, вы забыли слайды и полчаса рассказывали про своё детство. ' + ch({anx:8, fame:1}); }
+  if (id === 'ads') { t = 'Таргет-реклама'; S.ad = 2; r = 'Баннер «Психолог, который вас не осудит (почти)» запущен. В следующем месяце будет больше заявок.'; }
+  if (id === 'home') { t = 'Личная жизнь'; S.home = true; r = homeAct(); }
+  modal(t, `<p>${r}</p>`);
+}
+
+function homeAct() {
+  const st = S.st;
+  if (!S.partner) {
+    if (rnd(100) < 30 + st.char / 2 + st.lone / 4) { S.partner = true; st.close = 30; return 'На дне рождения подруги вы разговорились с человеком, который ни разу не спросил, «а вы меня сейчас анализируете?». Кажется, это начало отношений. ' + ch({lone:-15, anx:-5}); }
+    return pick(['Свидание было… познавательным. Вы весь вечер мысленно ставили собеседнику диагноз.', 'Собеседник полвечера рассказывал про бывшую. Вы выставили бы счёт, но неудобно.']) + ' ' + ch({lone:-5});
+  }
+  if (st.cyn > 50 && Math.random() < .4) return '«Ты опять анализируешь меня как клиента!» Вечер не удался. ' + ch({close:-8, anx:3});
+  return pick(['Вы смотрели сериал и ни разу не подумали о работе.', 'Ужин, прогулка и долгий разговор не о клиентах.']) + ' ' + ch({close:12, lone:-15, fat:-8});
+}
+
+function courseModal() {
+  const free = Object.keys(DIRS).filter(d => !(d in S.lv));
+  modal('Курс нового направления', `<p>Курс стоит 60 000 ₽ и 2 слота. Карты направления сразу добавятся в колоду.</p>`,
+    free.map(d => ({l:`${DIRS[d].n}`, s:DIRS[d].d, f:() => { S.slots -= 2; S.money -= 60000; S.lv[d] = 1; S.xp[d] = 0; S.deck.push(...CARDS.filter(c => c.d === d).map(c => c.id)); ch({know:6}); render(); }})).concat([{l:'Передумать', f:render}]));
+}
+function trainModal() {
+  modal('Тренинг', '<p>Интенсив на выходных: +1 уровень выбранного направления и немного знаний.</p>',
+    Object.keys(S.lv).map(d => ({l:`${DIRS[d].n}, сейчас уровень ${S.lv[d]}`, f:() => { S.slots--; S.money -= 20000; S.lv[d]++; ch({know:3, fat:5}); render(); }})).concat([{l:'Передумать', f:render}]));
+}
+
+const EVENTS = [
+  {c:() => S.st.fame > 25, t:'Ток-шоу', x:'Вас зовут на ток-шоу «Пусть поговорят о травмах». Обещают свет, грим и скандал.', o:[['Пойти', {fame:12, eth:-8, conf:5}], ['Отказаться', {rep:2, eth:2}]]},
+  {c:() => true, t:'Марафон', x:'Бывший однокурсник зовёт вести «Марафон женской энергии за 7 дней». Гонорар 80 000 ₽.', o:[['Согласиться', {money:80000, eth:-10, fame:6, cyn:5}], ['Вежливо отказаться', {eth:3}]]},
+  {c:() => S.money > 40000, t:'Конференция', x:'Конференция в Сочи: доклады, банкет и кофе-брейки с эклерами.', o:[['Поехать за 30 000 ₽', {money:-30000, know:5, rep:4, fat:-10}], ['Остаться работать', {}]]},
+  {c:() => S.st.rep > 15, t:'Торт', x:'Бывшая клиентка прислала торт и открытку: «Вы спасли мне жизнь, брак и кота».', o:[['Съесть торт', {emp:3, cyn:-5, fat:-5}], ['Угостить коллег', {rep:2, char:2}]]},
+  {c:() => S.st.fame > 40, t:'Хейт', x:'В комментариях вас назвали «инфоцыганом с дипломом».', o:[['Ответить остроумно', {fame:5, anger:6}], ['Не читать комментарии', {refl:3, anx:3}]]},
+  {c:() => true, t:'Комплимент', x:'Коллега на интервизии сказал, что вы «растёте». Или «раздуваетесь»? Вы не расслышали.', o:[['Принять как комплимент', {conf:3, anx:-5}], ['Переспросить', {refl:2, anx:3}]]},
+  {c:() => !S.partner && S.st.lone > 50, t:'Знакомство', x:'Подруга хочет познакомить вас с «очень хорошим человеком, тоже немного травмированным».', o:[['Пойти', 'meet'], ['Не сейчас', {lone:5}]]},
+  {c:() => S.partner && S.st.close < 50, t:'Дома', x:'Партнёр: «Ты опять весь вечер молчишь и смотришь в одну точку».', o:[['Поговорить по-настоящему', {close:8, fat:5}], ['«Я просто не в ресурсе»', {close:-8}]]},
+  {c:() => S.partner && !S.married && S.st.close >= 80, t:'Предложение', x:'Партнёр делает предложение. Кольцо, свечи и никакой интерпретации.', o:[['Да!', 'marry'], ['Пока рано', {close:-15}]]},
+  {c:() => S.month > 3, t:'Кризис', x:'В стране кризис, люди экономят на терапии.', o:[['Держать цену', {anx:5, rep:1}], ['Скидка постоянным клиентам', {rep:3, money:-15000}]]},
+  {c:() => S.st.eth < 40, t:'Жалоба', x:'Клиентка пожаловалась в ассоциацию: вы опоздали и ели шаурму во время сессии.', o:[['Извиниться', {eth:3, rep:-2}], ['Спорить до последнего', 'complain']]},
+  {c:() => S.st.fame >= 45 && S.st.exp >= 30 && !S.book, t:'Книга', x:'Издательство предлагает написать книгу «Как перестать тревожиться и начать платить психологу».', o:[['Писать по ночам', 'book'], ['Отказаться', {}]]}
+];
+
+function endMonth() {
+  const st = S.st, f = FORMATS[S.fmt], L = [];
+  for (const c of S.clients) if (!c.seen) { c.tr = clamp(c.tr - 12); L.push(`${c.t.n} обижается, что вы пропали: Доверие −12.`); if (c.tr <= 0) { c.gone = 1; L.push(`${c.t.n} уходит к другому психологу. ` + ch({rep:-3})); } }
+  S.clients = S.clients.filter(c => !c.gone);
+  L.push(`Аренда и жизнь: ${rub(-(f.rent + LIFE))}.`); S.money -= f.rent + LIFE;
+  if (S.money < 0) { S.debt++; L.push(`Вы в минусе уже ${S.debt} мес. ` + ch({anx:8})); } else S.debt = 0;
+  if (st.fat > 70) L.push('Хроническая усталость: ' + ch({burn:6}));
+  else if (st.fat < 30) ch({burn:-2});
+  if (!S.home) L.push('Без личной жизни: ' + ch({lone:6, close:S.partner ? -5 : 0}));
+  if (S.book) L.push('Книга пишется по ночам: ' + ch({fat:5, fame:3}));
+  if (S.partner && st.close <= 0) { L.push((S.married ? 'Развод. ' : 'Разрыв. ') + ch({lone:25, anx:15})); S.partner = S.married = false; }
+  for (const [k, txt] of [['burn', 'Вы выгораете. Работа перестала радовать даже по пятницам. Помогут отпуск, личная терапия и близкие.'], ['anx', 'Тревога мешает спать. Может, пора к своему терапевту?'], ['lone', 'Вы давно ни с кем не говорили по-настоящему, кроме клиентов.']]) {
+    if (st[k] > 75 && !S.warned[k]) { S.warned[k] = 1; S.warns++; S.firstWarn = S.firstWarn || S.month; L.push(`<span class="warn">Тревожный знак: ${txt}</span>`); }
+    if (st[k] < 60) S.warned[k] = 0;
+  }
+  let n = 2 + Math.floor((st.rep + st.fame) / 50) + f.q + S.ad + (S.price === 0 ? 1 : 0) - (S.price === 2 && st.rep < 40 ? 1 : 0);
+  S.ad = 0;
+  S.queue = Array.from({length:Math.max(0, Math.min(4, n))}, newClient);
+  L.push(`Новых заявок: ${S.queue.length}.`);
+  modal(`Итоги месяца ${S.month}`, `<ul>${L.map(x => `<li>${x}</li>`).join('')}</ul>`, [{l:'Дальше', f:monthEvent}]);
+}
+
+function monthEvent() {
+  const ok = EVENTS.filter(e => e.c());
+  if (Math.random() > .7 || !ok.length) return finishMonth();
+  const e = pick(ok);
+  modal(e.t, `<p>${e.x}</p>`, e.o.map(([l, fx]) => ({l, f:() => {
+    let r = '';
+    if (fx === 'meet') { S.partner = true; S.st.close = 30; r = 'Человек и правда хороший. И почти не травмированный. ' + ch({lone:-15}); }
+    else if (fx === 'marry') { S.married = true; r = g('Вы вышли замуж! ', 'Вы женились! ') + ch({close:10, lone:-20, burn:-10}); }
+    else if (fx === 'complain') { S.complaints++; r = `Ассоциация встала не на вашу сторону. Жалоб: ${S.complaints}. ` + ch({anger:5}); }
+    else if (fx === 'book') { S.book = true; r = 'Вы сели писать книгу. Название уже есть, осталось триста страниц.'; }
+    else r = ch(fx) || 'Ничего не изменилось. Иногда это лучший исход.';
+    modal(e.t, `<p>${r}</p>`, [{l:'Дальше', f:finishMonth}]);
+  }})));
+}
+
+function finishMonth() {
+  const id = checkEnd();
+  if (id) return endGame(id);
+  S.month++; S.slots = SLOTS; S.home = false;
+  S.clients.forEach(c => c.seen = false);
+  closeModal(); render();
+}
+
+function checkEnd() {
+  const st = S.st, warnedLong = S.firstWarn && S.month - S.firstWarn >= 2;
+  if (S.complaints >= 3) return 'license';
+  if (warnedLong && st.burn >= 100 && st.lone >= 85 && st.anx >= 80 && st.close < 30 && S.warns >= 2) return 'silence';
+  if (warnedLong && (st.burn >= 100 || st.anx >= 100)) return 'patient';
+  if (S.debt >= 3) return 'quit';
+  if (S.month >= MAXM) {
+    if (st.fame >= 90 && st.rep >= 70 && S.book) return 'guru';
+    if (st.fame >= 80 && st.eth < 30) return 'scandal';
+    if (st.exp >= 80 && st.know >= 80 && st.char >= 60 && S.money >= 1000000) return 'school';
+    if (st.burn < 30 && st.close >= 60) return 'wise';
+    return 'usual';
+  }
+  return null;
+}
+
+const ENDS = {
+  license:{t:'Лишение права практики', x:() => 'Третья жалоба стала последней. Ассоциация исключила вас из реестра. Теперь вы ведёте канал «Психолог, которого выгнали: честно о профессии», и у него, как ни странно, много подписчиков.'},
+  silence:{t:'Тишина', x:() => 'Однажды кабинет не открылся. Клиенты получили короткое письмо о том, что приёмы отменены. Близкие остались с вопросами, на которые больше некому ответить.', help:true},
+  patient:{t:'Сам стал пациентом', x:() => `Однажды утром вы не смогли встать с кровати. Близкие отвезли вас в клинику. Теперь вы по другую сторону кушетки, и это не провал, а начало восстановления. Через полгода вы ${g('вернулась', 'вернулся')} к работе — ${g('другой', 'другим')}, более бережной к себе версией.`},
+  quit:{t:() => g('Ушла из профессии', 'Ушёл из профессии'), x:() => `Три месяца в минусе убедили вас, что пора что-то менять. Вы ${g('устроилась', 'устроился')} HR-менеджером и теперь проводите «психологические» собеседования. Платят стабильно.`},
+  retire:{t:() => S.married ? g('Вышла замуж и ушла на покой', 'Женился и ушёл на покой') : 'На пенсии', x:() => S.married ? 'Вы закрыли практику и выбрали семью. Клиентам разослали контакты коллег, фикус забрали домой.' : 'Накоплений хватило, чтобы закрыть практику. Теперь вы разводите орхидеи и иногда консультируете соседей бесплатно.'},
+  guru:{t:'Гуру', x:() => 'Ваша книга стала бестселлером, на лекции не попасть, а в соцсетях вас цитируют без указания автора. Вы стали тем самым психологом, к которому «очередь на полгода».'},
+  scandal:{t:'Скандальная звезда', x:() => 'Вас знает вся страна, но коллеги при встрече отводят глаза. Ток-шоу, марафоны и инфоцыганская слава: деньги есть, уважения нет.'},
+  school:{t:'Своя школа', x:() => 'Вы открыли школу психотерапии. Теперь выпускники спорят о вашем методе, а вы пишете учебник и наконец высыпаетесь.'},
+  wise:{t:'Мудрый практик', x:() => 'Без шума и славы вы помогли сотням людей и сохранили себя. Вечером вас ждут дома, утром — благодарные клиенты.'},
+  usual:{t:'Обычный психолог', x:() => 'Звёздой вы не стали, но клиенты приходят, отзывы хорошие, а кредит почти выплачен. Обычная хорошая жизнь.'}
+};
+
+function endGame(id) { S.stage = 'end'; S.end = id; closeModal(); render(); window.scrollTo(0, 0); }
+
+function endView() {
+  const e = ENDS[S.end], st = S.st;
+  const t = typeof e.t === 'function' ? e.t() : e.t;
+  const epi = S.end === 'silence' ? '' : S.married || S.partner ? 'Рядом с вами близкий человек, и это, возможно, главное достижение.' : 'Вечерами вы пьёте чай в одиночестве и разговариваете с фикусом. Он отличный слушатель.';
+  return `<div class="top"><b>Симулятор психолога</b><span>${esc(S.name)}</span><span>Месяц ${S.month}</span></div>
+  <div class="wrap"><div class="hero"><div><p class="note">Финал</p><h1>${t}</h1><p>${e.x()}</p>${epi ? `<p>${epi}</p>` : ''}
+  ${e.help ? `<div class="help"><b>Психологам тоже нужна помощь, и просить о ней — нормально.</b><p>Если вам сейчас тяжело, поговорите с близкими или позвоните на линию поддержки. Экстренная помощь: 112. Телефоны доверия разных стран: <a href="https://findahelpline.com">findahelpline.com</a>.</p></div>` : ''}
+  <p class="note">Деньги: ${rub(S.money)} · Репутация ${st.rep} · Известность ${st.fame} · Опыт ${st.exp} · Выгорание ${st.burn}</p>
+  <button class="btn main" data-restart="1">Играть заново</button></div><div class="scene">${scene(null)}</div></div></div>`;
+}
+
+function createView() {
+  const head = `<div class="top"><b>Симулятор психолога</b><span>Создание героя</span></div><div class="wrap">`;
+  if (S.step === 0) return head + `<div class="hero"><div><h1>Симулятор психолога</h1><p>Выучитесь, откройте практику, помогите людям и постарайтесь не выгореть. Сатирическая игра о профессии.</p>
+    <div class="fld"><label for="nm">Имя героя</label><input id="nm" value="${esc(S.name)}" placeholder="Например, Анна" maxlength="30"></div>
+    <div class="fld"><span>Пол</span><div class="seg"><button class="btn ${S.sex === 'f' ? 'on' : ''}" data-sex="f">Женщина</button><button class="btn ${S.sex === 'm' ? 'on' : ''}" data-sex="m">Мужчина</button></div></div>
+    <div class="fld"><span>Возраст</span><div class="seg"><button class="btn ${S.age === 'young' ? 'on' : ''}" data-age="young">23–29<small>устаёт меньше, доверяют меньше</small></button><button class="btn ${S.age === 'mid' ? 'on' : ''}" data-age="mid">30–44<small>сбалансированный старт</small></button><button class="btn ${S.age === 'old' ? 'on' : ''}" data-age="old">45+<small>доверяют больше, устаёт быстрее</small></button></div></div>
+    <button class="btn main" data-next="1">К опроснику</button></div><div class="scene">${scene(null)}</div></div></div>`;
+  if (S.step === 1) { const q = QUIZ[S.qi]; return head + `<div class="panel" style="max-width:640px"><p class="note">Вопрос ${S.qi + 1} из ${QUIZ.length}</p><h2>${q.q}</h2>${q.a.map((a, i) => `<button class="btn opt" data-qa="${i}">${a[0]}</button>`).join('')}</div></div>`; }
+  if (S.step === 2) {
+    const top = Object.keys(DIRS).sort((a, b) => (S.score[b] || 0) - (S.score[a] || 0)).slice(0, 3);
+    return head + `<div class="panel" style="max-width:760px"><p class="note">Результат опросника</p><h2>${DIRS[top[0]].p}</h2><p>Вам подойдут:</p>
+    ${top.map(d => `<button class="btn opt" data-dir="${d}"><b>${DIRS[d].n}</b><small>${DIRS[d].d}</small></button>`).join('')}
+    <details><summary>Выбрать другое направление</summary>${Object.keys(DIRS).filter(d => !top.includes(d)).map(d => `<button class="btn opt" data-dir="${d}"><b>${DIRS[d].n}</b><small>${DIRS[d].d}</small></button>`).join('')}</details></div></div>`;
+  }
+  return head + `<div class="panel" style="max-width:760px"><h2>Последний вопрос перед стартом</h2><p>Как вы учились в вузе?</p>
+    <div class="seg">${[['top', 'Отличником', '+Знания'], ['prac', 'На практике', '+Опыт, +Эмпатия'], ['party', 'Душой компании', '+Харизма']].map(([k, n, d]) => `<button class="btn ${S.study === k ? 'on' : ''}" data-study="${k}">${n}<small>${d}</small></button>`).join('')}</div>
+    <p style="margin-top:18px">Где начнёте работать?</p>
+    ${Object.entries(FORMATS).map(([k, f]) => `<button class="btn opt ${S.fmt === k ? 'on' : ''}" data-fmt="${k}"><b>${f.n}</b><small>${f.d}</small></button>`).join('')}
+    <button class="btn main" data-go="1" ${S.study ? '' : 'disabled'}>Открыть практику</button></div></div>`;
+}
+
+function startGame() {
+  const st = S.st;
+  if (S.age === 'young') { S.money = 110000; }
+  if (S.age === 'old') { S.money = 200000; ch({exp:20, fat:5}); }
+  ch(DIRS[S.dir].m);
+  ch(({top:{know:10}, prac:{exp:8, emp:5}, party:{char:12}})[S.study]);
+  S.lv = {[S.dir]:1}; S.xp = {[S.dir]:0};
+  S.deck = CARDS.filter(c => c.d === 'base' || c.d === S.dir).map(c => c.id);
+  S.queue = [newClient(), newClient(), newClient()];
+  S.stage = 'game'; render();
+}
+
+function modal(title, html, btns) {
+  btns = btns || [{l:'Понятно', f:() => { closeModal(); render(); }}];
+  Q = btns;
+  $('#ov').innerHTML = `<div class="ov" role="dialog" aria-modal="true"><div class="mod"><h2>${title}</h2>${html}${btns.map((b, i) => `<button class="btn opt ${i === 0 ? 'main' : ''}" data-m="${i}">${b.l}${b.s ? `<small>${b.s}</small>` : ''}</button>`).join('')}</div></div>`;
+  $('#ov [data-m]').focus();
+}
+function closeModal() { $('#ov').innerHTML = ''; }
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  const d = b.dataset;
+  if (d.m !== undefined) { const fn = Q[+d.m].f; closeModal(); fn(); return; }
+  if (d.sex) { S.name = $('#nm').value; S.sex = d.sex; render(); }
+  else if (d.age) { S.name = $('#nm').value; S.age = d.age; render(); }
+  else if (d.next) { S.name = $('#nm').value.trim() || (S.sex === 'f' ? 'Анна' : 'Андрей'); S.step = 1; render(); }
+  else if (d.qa !== undefined) { for (const [k, v] of Object.entries(QUIZ[S.qi].a[+d.qa][1])) S.score[k] = (S.score[k] || 0) + v; S.qi++; if (S.qi >= QUIZ.length) S.step = 2; render(); }
+  else if (d.dir) { S.dir = d.dir; S.step = 3; render(); }
+  else if (d.study) { S.study = d.study; render(); }
+  else if (d.fmt) { S.fmt = d.fmt; render(); }
+  else if (d.go) startGame();
+  else if (d.s) startSession(+d.s);
+  else if (d.q !== undefined) { S.clients.push(S.queue.splice(+d.q, 1)[0]); render(); }
+  else if (d.a) act(d.a);
+  else if (d.c) play(d.c);
+  else if (d.back) { S.clients = S.clients.filter(c => !c.gone); S.view = null; render(); }
+  else if (d.end) endMonth();
+  else if (d.retire) endGame('retire');
+  else if (d.restart) { S = fresh(); render(); }
+});
+document.addEventListener('change', e => { if (e.target.id === 'price') { S.price = +e.target.value; render(); } });
+
+S = fresh(); render();
+}
+</script>
+</body>
+</html>
