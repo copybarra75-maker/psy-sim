@@ -74,6 +74,8 @@ button,select,input{font:inherit;font-size:16px}
 .tag{display:inline-block;padding:2px 10px;border-radius:20px;background:var(--line);font-size:13px;margin:2px}
 .help{border:2px solid var(--teal);border-radius:12px;padding:14px;margin-top:14px}
 .note{font-size:13px;color:var(--mut)}
+.chk{display:flex;gap:10px;align-items:flex-start;margin:10px 0;font-size:14px;cursor:pointer}.chk input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--plum)}.chk em{font-style:normal;color:var(--mut)}
+.mod a{color:var(--plum)}
 .acct{min-height:36px;padding:4px 14px;border-radius:20px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;cursor:pointer;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .acct:hover{background:rgba(255,255,255,.22)}.acct:focus-visible{outline:3px solid var(--mus);outline-offset:2px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;z-index:10;max-width:calc(100% - 32px)}
@@ -627,6 +629,8 @@ function closeModal() { $('#ov').innerHTML = ''; }
 // ---------- Сохранения: этот браузер + облако (Supabase) ----------
 const SAVE_KEY = 'psy-sim-save', SAVE_V = 1, CFG = window.PSY_CONFIG || {};
 const SB_SRC = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js';
+const CONSENT_KEY = 'psy-sim-consent', PRIV_V = '2026-12-07'; // меняйте PRIV_V при новой редакции политики
+let cPriv = false, cMkt = false, emVal = '', profile = null;
 let sb = null, user = null, synced = null, saveT = 0, cloudT = 0, cloudAt = null, cloudErr = '', toastT = 0;
 const hasCfg = () => !!(CFG.supabaseUrl && CFG.supabaseKey);
 const busy = () => !!$('#ov .ov:not([data-acct])'); // открыто окно игры (событие месяца и т. п.)
@@ -682,16 +686,48 @@ function acctBtn() {
   const l = !hasCfg() ? 'Меню' : user ? (user.email || 'Аккаунт') : sb ? 'Войти' : '…';
   return `<button class="acct" data-auth="menu" aria-haspopup="dialog">${user ? '☁ ' : ''}${esc(l)}</button>`;
 }
+function consentBoxes() {
+  return `<label class="chk"><input type="checkbox" id="cpriv" ${cPriv ? 'checked' : ''}><span>Принимаю <a href="privacy.html" target="_blank">политику конфиденциальности</a> и даю <a href="consent.html" target="_blank">согласие на обработку персональных данных</a> <em>(обязательно)</em></span></label>
+    <label class="chk"><input type="checkbox" id="cmkt" ${cMkt ? 'checked' : ''}><span>Хочу получать письма о новых книгах, курсах и супервизиях автора игры <em>(по желанию, отписаться можно в любой момент)</em></span></label>`;
+}
+function consentModal(msg) {
+  $('#ov').innerHTML = `<div class="ov" data-acct role="dialog" aria-modal="true" aria-label="Согласие"><div class="mod"><h2>Ещё один шаг</h2>
+    ${msg ? `<p class="warn">${esc(msg)}</p>` : ''}<p>Чтобы хранить прогресс в облаке, нам нужно ваше согласие на обработку почты.</p>${consentBoxes()}
+    <button class="btn opt main" data-auth="accept">Продолжить</button><button class="btn opt" data-auth="out">Выйти<small>играть без облака</small></button></div></div>`;
+  $('#cpriv').focus();
+}
+function pendingConsent() {
+  if (!cPriv) return false;
+  try { localStorage.setItem(CONSENT_KEY, JSON.stringify({v:PRIV_V, mkt:cMkt})); } catch (e) {}
+  return true;
+}
+async function ensureProfile() {
+  const uid = user.id;
+  const {data:p, error} = await sb.from('profiles').select('privacy_version,marketing_consent').eq('user_id', uid).maybeSingle();
+  if (error) { cloudErr = error.message; return true; } // таблицы нет или сбой: не мешаем играть
+  let pend = null; try { pend = JSON.parse(localStorage.getItem(CONSENT_KEY)); } catch (e) {}
+  profile = p;
+  if (!pend && p) return true;
+  if (!pend) { consentModal(); return false; }
+  const row = {user_id:uid, privacy_version:pend.v, marketing_consent:!!(pend.mkt || (p && p.marketing_consent))};
+  const r = await sb.from('profiles').upsert(row);
+  if (!r.error) { profile = row; localStorage.removeItem(CONSENT_KEY); cMkt = false; }
+  return true;
+}
+
 function acctModal(msg) {
   let body;
   if (!hasCfg()) body = `<p>Прогресс сохраняется автоматически в этом браузере. Вход и облачные сохранения скоро появятся.</p>`;
   else if (!sb) body = `<p>Сервис входа не загрузился. Играть можно, прогресс сохранится в этом браузере.</p>`;
   else if (user) body = `<p>Вы вошли как <b>${esc(user.email || 'игрок')}</b>. Прогресс сохраняется в облаке и доступен на любом устройстве.</p>
     <p class="note">${cloudErr ? 'Ошибка облака: ' + esc(cloudErr) : cloudAt ? 'Последнее сохранение в облаке: ' + tm(cloudAt) : 'Сохранение в облаке появится после первого хода.'}</p>
+    ${profile ? `<label class="chk"><input type="checkbox" id="mkt" ${profile.marketing_consent ? 'checked' : ''}><span>Получать письма о новых книгах, курсах и супервизиях автора игры</span></label>` : ''}
+    <p class="note"><a href="privacy.html" target="_blank">Политика конфиденциальности</a> · удалить аккаунт и данные: напишите на адрес из политики.</p>
     <button class="btn opt" data-auth="out">Выйти<small>прогресс останется в облаке</small></button>`;
   else body = `<p>Войдите, чтобы прогресс хранился в облаке и не терялся при смене устройства. Без входа игра тоже работает.</p>
+    ${consentBoxes()}
     ${CFG.google ? '<button class="btn opt main" data-auth="google">Войти через Google</button>' : ''}
-    <div class="fld"><label for="em">${CFG.google ? 'Или по почте' : 'По почте'}: пришлём ссылку для входа</label><input id="em" type="email" autocomplete="email" placeholder="you@example.com"></div>
+    <div class="fld"><label for="em">${CFG.google ? 'Или по почте' : 'По почте'}: пришлём ссылку для входа</label><input id="em" type="email" autocomplete="email" placeholder="you@example.com" value="${esc(emVal)}"></div>
     <button class="btn opt ${CFG.google ? '' : 'main'}" data-auth="mail">Прислать ссылку</button>`;
   $('#ov').innerHTML = `<div class="ov" data-acct role="dialog" aria-modal="true" aria-label="Аккаунт"><div class="mod"><h2>${user ? 'Аккаунт' : hasCfg() ? 'Вход' : 'Меню'}</h2>
     ${msg ? `<p class="${msg.bad ? 'warn' : 'res'}">${esc(msg.t)}</p>` : ''}${body}
@@ -710,7 +746,12 @@ async function authAct(a) {
       {l:'Отмена', f:() => render()}]);
     return;
   }
+  if (a === 'accept') {
+    if (!pendingConsent()) return consentModal('Без согласия на обработку почты облачные сохранения недоступны.');
+    closeModal(); syncOnLogin(); return;
+  }
   if (a === 'google') {
+    if (!pendingConsent()) return acctModal({t:'Чтобы войти, примите политику конфиденциальности.', bad:true});
     flush();
     const {error} = await sb.auth.signInWithOAuth({provider:'google', options:{redirectTo:here()}});
     if (error) acctModal({t:'Google-вход не сработал: ' + error.message, bad:true});
@@ -719,6 +760,7 @@ async function authAct(a) {
   if (a === 'mail') {
     const em = ($('#em').value || '').trim();
     if (!/^\S+@\S+\.\S+$/.test(em)) return acctModal({t:'Похоже, в адресе почты опечатка.', bad:true});
+    if (!pendingConsent()) return acctModal({t:'Чтобы войти, примите политику конфиденциальности.', bad:true});
     flush();
     const {error} = await sb.auth.signInWithOtp({email:em, options:{emailRedirectTo:here()}});
     acctModal(error ? {t:'Письмо не отправилось: ' + error.message, bad:true} : {t:'Ссылка отправлена на ' + em + '. Откройте письмо на этом устройстве.'});
@@ -729,6 +771,7 @@ async function authAct(a) {
 
 async function syncOnLogin() {
   const uid = user.id;
+  if (!(await ensureProfile()) || !user || user.id !== uid) return;
   const {data, error} = await sb.from('saves').select('data,updated_at').eq('user_id', uid).eq('slot', 0).maybeSingle();
   if (!user || user.id !== uid) return;
   if (error) { cloudErr = error.message; toast('Облако недоступно, играем с сохранением в браузере.'); return; }
@@ -753,7 +796,7 @@ function initCloud() {
       const u = session ? session.user : null;
       const changed = (u && u.id) !== (user && user.id);
       user = u;
-      if (!u) { synced = null; cloudAt = null; }
+      if (!u) { synced = null; cloudAt = null; profile = null; }
       if (changed && u) setTimeout(syncOnLogin, 0);
       render();
     });
@@ -792,7 +835,14 @@ document.addEventListener('click', e => {
   else if (d.retire) endGame('retire');
   else if (d.restart) { S = fresh(); render(); flush(); }
 });
+document.addEventListener('input', e => { if (e.target.id === 'em') emVal = e.target.value; });
 document.addEventListener('change', e => {
+  if (e.target.id === 'cpriv') cPriv = e.target.checked;
+  if (e.target.id === 'cmkt') cMkt = e.target.checked;
+  if (e.target.id === 'mkt' && user) { const v = e.target.checked;
+    sb.from('profiles').update({marketing_consent:v}).eq('user_id', user.id).then(r => {
+      if (r.error) { e.target.checked = !v; toast('Не удалось сохранить настройку рассылки.'); }
+      else { profile.marketing_consent = v; toast(v ? 'Вы подписаны на письма.' : 'Вы отписались от писем.'); } }); }
   if (e.target.id === 'price') { S.price = +e.target.value; render(); }
   if (e.target.id === 'ed') { S.edir = e.target.value; render(); }
   if (e.target.id === 'sd') studyModal(e.target.value);
