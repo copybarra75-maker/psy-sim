@@ -74,12 +74,16 @@ button,select,input{font:inherit;font-size:16px}
 .tag{display:inline-block;padding:2px 10px;border-radius:20px;background:var(--line);font-size:13px;margin:2px}
 .help{border:2px solid var(--teal);border-radius:12px;padding:14px;margin-top:14px}
 .note{font-size:13px;color:var(--mut)}
+.acct{min-height:36px;padding:4px 14px;border-radius:20px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;cursor:pointer;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acct:hover{background:rgba(255,255,255,.22)}.acct:focus-visible{outline:3px solid var(--mus);outline-offset:2px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;z-index:10;max-width:calc(100% - 32px)}
 @media(prefers-reduced-motion:reduce){.crd:hover{transform:none}}
 </style>
 </head>
 <body>
 <div id="app"><div class="wrap"><h1>Симулятор психолога</h1><p>Загрузка…</p></div></div>
 <div id="ov"></div>
+<script src="config.js"></script>
 <script>
 {
 const MAXM = 36; // длина игры в месяцах: меняйте здесь
@@ -236,6 +240,10 @@ function scene(cl) {
 }
 
 function render() {
+  draw(); queueSave();
+  const top = $('#app .top'); if (top) top.insertAdjacentHTML('beforeend', acctBtn());
+}
+function draw() {
   const app = $('#app');
   if (S.stage === 'create') { app.innerHTML = createView(); return; }
   if (S.stage === 'end') { app.innerHTML = endView(); return; }
@@ -595,9 +603,148 @@ function modal(title, html, btns) {
 }
 function closeModal() { $('#ov').innerHTML = ''; }
 
+// ---------- Сохранения: этот браузер + облако (Supabase) ----------
+const SAVE_KEY = 'psy-sim-save', SAVE_V = 1, CFG = window.PSY_CONFIG || {};
+const SB_SRC = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js';
+let sb = null, user = null, synced = null, saveT = 0, cloudT = 0, cloudAt = null, cloudErr = '', toastT = 0;
+const hasCfg = () => !!(CFG.supabaseUrl && CFG.supabaseKey);
+const busy = () => !!$('#ov .ov:not([data-acct])'); // открыто окно игры (событие месяца и т. п.)
+const isEmpty = s => !s || (s.stage === 'create' && s.step === 0);
+const here = () => location.origin + location.pathname;
+const tm = d => new Date(d).toLocaleString('ru-RU', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+
+function restore(s) {
+  const f = fresh();
+  return Object.assign(f, s, {st:Object.assign(f.st, s.st)});
+}
+function readLocal() {
+  try { const o = JSON.parse(localStorage.getItem(SAVE_KEY)); return o && o.s ? o : null; } catch (e) { return null; }
+}
+function pack() { return {v:SAVE_V, at:new Date().toISOString(), s:S}; }
+function describe(o) {
+  const s = o.s;
+  const where = s.stage === 'end' ? 'финал' : s.stage === 'game' ? 'месяц ' + s.month + ' из ' + MAXM : 'создание героя и учёба';
+  return `${esc(s.name || 'Без имени')}: ${where}${o.at ? ', ' + tm(o.at) : ''}`;
+}
+
+function queueSave() { clearTimeout(saveT); saveT = setTimeout(saveNow, 600); }
+function saveNow() {
+  if (busy()) { saveT = setTimeout(saveNow, 1500); return; } // ждём, пока закроют окно события
+  const o = pack();
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(o)); } catch (e) {}
+  if (user && synced === user.id) { clearTimeout(cloudT); cloudT = setTimeout(() => pushCloud(o), 2000); }
+}
+async function pushCloud(o) {
+  if (!user) return;
+  const {error} = await sb.from('saves').upsert({user_id:user.id, slot:0, data:o, game_version:SAVE_V, updated_at:o.at});
+  if (error) { cloudErr = error.message; toast('Не удалось сохранить в облако. Прогресс есть в этом браузере.'); }
+  else { cloudAt = o.at; cloudErr = ''; }
+}
+function flush() {
+  if (!S) return;
+  clearTimeout(saveT);
+  if (busy()) return;
+  const o = pack();
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(o)); } catch (e) {}
+  if (user && synced === user.id) { clearTimeout(cloudT); pushCloud(o); }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+
+function toast(t) {
+  let el = $('#toast');
+  if (!el) { el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; el.setAttribute('role', 'status'); document.body.append(el); }
+  el.textContent = t; el.hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 4000);
+}
+
+function acctBtn() {
+  const l = !hasCfg() ? 'Меню' : user ? (user.email || 'Аккаунт') : sb ? 'Войти' : '…';
+  return `<button class="acct" data-auth="menu" aria-haspopup="dialog">${user ? '☁ ' : ''}${esc(l)}</button>`;
+}
+function acctModal(msg) {
+  let body;
+  if (!hasCfg()) body = `<p>Прогресс сохраняется автоматически в этом браузере. Вход и облачные сохранения скоро появятся.</p>`;
+  else if (!sb) body = `<p>Сервис входа не загрузился. Играть можно, прогресс сохранится в этом браузере.</p>`;
+  else if (user) body = `<p>Вы вошли как <b>${esc(user.email || 'игрок')}</b>. Прогресс сохраняется в облаке и доступен на любом устройстве.</p>
+    <p class="note">${cloudErr ? 'Ошибка облака: ' + esc(cloudErr) : cloudAt ? 'Последнее сохранение в облаке: ' + tm(cloudAt) : 'Сохранение в облаке появится после первого хода.'}</p>
+    <button class="btn opt" data-auth="out">Выйти<small>прогресс останется в облаке</small></button>`;
+  else body = `<p>Войдите, чтобы прогресс хранился в облаке и не терялся при смене устройства. Без входа игра тоже работает.</p>
+    <button class="btn opt main" data-auth="google">Войти через Google</button>
+    <div class="fld"><label for="em">Или по почте: пришлём ссылку для входа</label><input id="em" type="email" autocomplete="email" placeholder="you@example.com"></div>
+    <button class="btn opt" data-auth="mail">Прислать ссылку</button>`;
+  $('#ov').innerHTML = `<div class="ov" data-acct role="dialog" aria-modal="true" aria-label="Аккаунт"><div class="mod"><h2>${user ? 'Аккаунт' : hasCfg() ? 'Вход' : 'Меню'}</h2>
+    ${msg ? `<p class="${msg.bad ? 'warn' : 'res'}">${esc(msg.t)}</p>` : ''}${body}
+    ${isEmpty(S) ? '' : '<button class="btn opt" data-auth="new">Начать новую игру<small>текущая партия будет стёрта</small></button>'}
+    <button class="btn opt" data-auth="close">Закрыть</button></div></div>`;
+  ($('#ov [data-auth="google"]') || $('#ov [data-auth="close"]')).focus();
+}
+
+async function authAct(a) {
+  if (a === 'menu') return acctModal();
+  if (a === 'close') { closeModal(); return; }
+  if (a === 'new') {
+    closeModal();
+    modal('Начать заново?', '<p>Текущая партия будет стёрта и здесь, и в облаке.</p>', [
+      {l:'Да, новая игра', f:() => { S = fresh(); render(); flush(); }},
+      {l:'Отмена', f:() => render()}]);
+    return;
+  }
+  if (a === 'google') {
+    flush();
+    const {error} = await sb.auth.signInWithOAuth({provider:'google', options:{redirectTo:here()}});
+    if (error) acctModal({t:'Google-вход не сработал: ' + error.message, bad:true});
+    return;
+  }
+  if (a === 'mail') {
+    const em = ($('#em').value || '').trim();
+    if (!/^\S+@\S+\.\S+$/.test(em)) return acctModal({t:'Похоже, в адресе почты опечатка.', bad:true});
+    flush();
+    const {error} = await sb.auth.signInWithOtp({email:em, options:{emailRedirectTo:here()}});
+    acctModal(error ? {t:'Письмо не отправилось: ' + error.message, bad:true} : {t:'Ссылка отправлена на ' + em + '. Откройте письмо на этом устройстве.'});
+    return;
+  }
+  if (a === 'out') { flush(); await sb.auth.signOut(); closeModal(); render(); toast('Вы вышли. Прогресс остался в облаке.'); }
+}
+
+async function syncOnLogin() {
+  const uid = user.id;
+  const {data, error} = await sb.from('saves').select('data,updated_at').eq('user_id', uid).eq('slot', 0).maybeSingle();
+  if (!user || user.id !== uid) return;
+  if (error) { cloudErr = error.message; toast('Облако недоступно, играем с сохранением в браузере.'); return; }
+  const remote = data && data.data && data.data.s && !isEmpty(data.data.s) ? data.data : null, local = isEmpty(S) ? null : pack();
+  const done = () => { synced = uid; render(); flush(); };
+  if (remote) cloudAt = remote.at || data.updated_at;
+  if (!remote) { done(); if (local) toast('Партия сохранена в облако.'); return; }
+  if (!local || JSON.stringify(remote.s) === JSON.stringify(S)) { S = restore(remote.s); done(); toast('Загружено из облака.'); return; }
+  modal('Какую партию продолжить?', `<p>В облаке: ${describe(remote)}.</p><p>На этом устройстве: ${describe(local)}.</p>`, [
+    {l:'Из облака', s:'партия на этом устройстве будет заменена', f:() => { S = restore(remote.s); done(); }},
+    {l:'С этого устройства', s:'она заменит партию в облаке', f:() => done()}]);
+}
+
+function initCloud() {
+  if (!hasCfg()) return;
+  const sc = document.createElement('script');
+  sc.src = SB_SRC;
+  sc.onerror = () => render();
+  sc.onload = () => {
+    sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, {auth:{persistSession:true, detectSessionInUrl:true}});
+    sb.auth.onAuthStateChange((ev, session) => {
+      const u = session ? session.user : null;
+      const changed = (u && u.id) !== (user && user.id);
+      user = u;
+      if (!u) { synced = null; cloudAt = null; }
+      if (changed && u) setTimeout(syncOnLogin, 0);
+      render();
+    });
+    render();
+  };
+  document.head.append(sc);
+}
+
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   const d = b.dataset;
+  if (d.auth) { authAct(d.auth); return; }
   if (d.m !== undefined) { const fn = Q[+d.m].f; closeModal(); fn(); return; }
   if (d.sex) { S.name = $('#nm').value; S.sex = d.sex; render(); }
   else if (d.age) { S.name = $('#nm').value; S.age = d.age; render(); }
@@ -622,7 +769,7 @@ document.addEventListener('click', e => {
   else if (d.back) { S.clients = S.clients.filter(c => !c.gone); S.view = null; render(); }
   else if (d.end) endMonth();
   else if (d.retire) endGame('retire');
-  else if (d.restart) { S = fresh(); render(); }
+  else if (d.restart) { S = fresh(); render(); flush(); }
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'price') { S.price = +e.target.value; render(); }
@@ -630,7 +777,8 @@ document.addEventListener('change', e => {
   if (e.target.id === 'sd') studyModal(e.target.value);
 });
 
-S = fresh(); render();
+{ const o = readLocal(); S = o && !isEmpty(o.s) ? restore(o.s) : fresh(); }
+render(); initCloud();
 }
 </script>
 </body>
