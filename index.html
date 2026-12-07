@@ -27,7 +27,7 @@ button,select,input{font:inherit;font-size:16px}
 .top span{white-space:nowrap}
 .wrap{max-width:1240px;margin:0 auto;padding:20px max(4vw,16px) 48px}
 .grid{display:grid;grid-template-columns:280px minmax(0,1fr);gap:24px}
-@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.side{order:2}}
+.side>summary{display:none}.mini{display:none}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
 .side h3{margin-top:14px}.side h3:first-child{margin-top:0}
 .bar{display:grid;grid-template-columns:118px minmax(0,1fr) 30px;gap:8px;align-items:center;font-size:13px;margin:4px 0}
@@ -77,6 +77,18 @@ button,select,input{font:inherit;font-size:16px}
 .acct{min-height:36px;padding:4px 14px;border-radius:20px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;cursor:pointer;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .acct:hover{background:rgba(255,255,255,.22)}.acct:focus-visible{outline:3px solid var(--mus);outline-offset:2px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;z-index:10;max-width:calc(100% - 32px)}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr);gap:14px}
+.side>summary{display:list-item;cursor:pointer;font-weight:600;min-height:28px}.side[open]>summary{margin-bottom:10px}
+.top{position:sticky;top:0;z-index:5;padding:8px 16px;gap:4px 14px;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.top b,.top .who{display:none}.top .acct{min-height:32px;margin-left:auto;font-size:14px;padding:2px 12px}
+.mini{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 10px;flex-basis:100%;order:9;font-size:12px}
+.mini .ms{grid-column:1/-1}.mini .slots i{width:11px;height:11px}
+.mb small{display:block;color:#f1dbe9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mb i{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.25);overflow:hidden}
+.mb i b{display:block;height:100%;background:#ff8a8a}.mb.rs i b{background:var(--mus)}
+.wrap{padding-top:14px}}
+@media(max-width:600px){.hand{grid-template-columns:minmax(0,1fr);gap:8px}.crd{min-height:0}
+.acts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.acts .btn{padding:8px 10px}}
 @media(prefers-reduced-motion:reduce){.crd:hover{transform:none}}
 </style>
 </head>
@@ -247,10 +259,19 @@ function draw() {
   const app = $('#app');
   if (S.stage === 'create') { app.innerHTML = createView(); return; }
   if (S.stage === 'end') { app.innerHTML = endView(); return; }
-  app.innerHTML = `<div class="top"><b>Симулятор психолога</b><span>${esc(S.name)}, ${DIRS[S.dir].n}</span><span>Месяц ${S.month} из ${MAXM}</span><span>${rub(S.money)}</span></div>
-  <div class="wrap"><div class="grid"><aside class="side panel">${sideView()}</aside><main>${S.view ? sessionView() : planView()}</main></div></div>`;
+  app.innerHTML = `<div class="top"><b>Симулятор психолога</b><span class="who">${esc(S.name)}, ${DIRS[S.dir].n}</span><span>Месяц ${S.month} из ${MAXM}</span><span>${rub(S.money)}</span>${miniView()}</div>
+  <div class="wrap"><div class="grid">${sideBox()}<main>${S.view ? sessionView() : planView()}</main></div></div>`;
 }
 
+const MINI = ['fat', 'burn', 'anx', 'rep'];
+function miniView() {
+  return `<div class="mini">${S.view ? '' : `<span class="ms">${slotsView()}</span>`}${MINI.map(k => `<span class="mb ${k === 'rep' ? 'rs' : 'neg'}"><small>${LBL[k]} ${S.st[k]}</small><i><b style="width:${S.st[k]}%"></b></i></span>`).join('')}</div>`;
+}
+function sideBox() {
+  const open = !matchMedia('(max-width:860px)').matches || window.sideOpen;
+  return `<details class="side panel" id="side" ${open ? 'open' : ''}><summary>Все качества и шкалы</summary>${sideView()}</details>`;
+}
+document.addEventListener('toggle', e => { if (e.target.id === 'side' && matchMedia('(max-width:860px)').matches) window.sideOpen = e.target.open; }, true);
 function sideView() {
   return `<h3>Светлые качества</h3>${POS.map(k => bar(k, '')).join('')}
   <h3>Тёмные стороны</h3>${NEG.map(k => bar(k, 'neg')).join('')}
@@ -561,7 +582,7 @@ function createView() {
     <button class="btn main" data-vuzgo="1" ${S.study && S.vuz ? '' : 'disabled'}>Дальше: курсы и тренинги</button></div></div>`;
   if (S.step === 4) {
     const d = S.edir || S.dir;
-    return head + `<div class="grid"><aside class="side panel">${sideView()}</aside><main><div class="panel"><p class="note">Этап 2. Обучение</p>
+    return head + `<div class="grid">${sideBox()}<main><div class="panel"><p class="note">Этап 2. Обучение</p>
     <h2>До открытия практики: ${S.units} мес. учёбы</h2><p>Деньги: <b>${rub(S.money)}</b>. Всё, что не потратите на курсы, останется на старт практики.</p>
     ${!S.lv[S.dir] && !S.edu.length ? `<p class="note">Совет: без курса по направлению «${DIRS[S.dir].n}» у вас будут только базовые техники.</p>` : ''}
     <div class="fld"><label for="ed">Направление</label><select id="ed">${Object.keys(DIRS).map(k => `<option value="${k}" ${k === d ? 'selected' : ''}>${DIRS[k].n}${k === S.dir ? ' (ваше)' : ''}${k in S.lv ? ', ур. ' + S.lv[k] : ''}</option>`).join('')}</select></div>
