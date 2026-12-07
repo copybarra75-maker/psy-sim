@@ -26,6 +26,68 @@ create policy "saves: delete own" on public.saves for delete to authenticated us
 revoke all on public.saves from anon;
 grant select, insert, update, delete on public.saves to authenticated;
 
+-- ---------- Профили: согласия на обработку данных и на рассылку ----------
+-- Почту и все даты заполняет сервер (триггер ниже), клиент присылает только
+-- версию принятой политики и галочку рассылки, поэтому даты подделать нельзя.
+
+create table if not exists public.profiles (
+  user_id              uuid        primary key references auth.users (id) on delete cascade,
+  email                text,
+  privacy_version      text        not null,          -- какая редакция политики принята
+  privacy_accepted_at  timestamptz,
+  marketing_consent    boolean     not null default false,
+  marketing_consent_at timestamptz,                   -- когда дал согласие на рассылку
+  marketing_revoked_at timestamptz,                   -- когда отписался
+  created_at           timestamptz not null default now(),
+  updated_at           timestamptz not null default now()
+);
+
+create or replace function public.profiles_stamp() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  new.email := (select u.email from auth.users u where u.id = new.user_id);
+  new.updated_at := now();
+  if tg_op = 'INSERT' then
+    new.created_at := now();
+    new.privacy_accepted_at := now();
+    new.marketing_consent_at := case when new.marketing_consent then now() end;
+    new.marketing_revoked_at := null;
+  else
+    new.user_id := old.user_id;
+    new.created_at := old.created_at;
+    new.privacy_accepted_at := case when new.privacy_version is distinct from old.privacy_version then now() else old.privacy_accepted_at end;
+    if new.marketing_consent and not old.marketing_consent then
+      new.marketing_consent_at := now(); new.marketing_revoked_at := null;
+    elsif not new.marketing_consent and old.marketing_consent then
+      new.marketing_consent_at := old.marketing_consent_at; new.marketing_revoked_at := now();
+    else
+      new.marketing_consent_at := old.marketing_consent_at; new.marketing_revoked_at := old.marketing_revoked_at;
+    end if;
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists profiles_stamp on public.profiles;
+create trigger profiles_stamp before insert or update on public.profiles
+  for each row execute function public.profiles_stamp();
+
+alter table public.profiles enable row level security;
+
+drop policy if exists "profiles: read own"   on public.profiles;
+drop policy if exists "profiles: insert own" on public.profiles;
+drop policy if exists "profiles: update own" on public.profiles;
+
+create policy "profiles: read own"   on public.profiles for select to authenticated using ((select auth.uid()) = user_id);
+create policy "profiles: insert own" on public.profiles for insert to authenticated with check ((select auth.uid()) = user_id);
+create policy "profiles: update own" on public.profiles for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+
+revoke all on public.profiles from anon;
+grant select, insert, update on public.profiles to authenticated;
+revoke execute on function public.profiles_stamp() from public, anon, authenticated;
+
+-- Список для рассылки (выполнять в SQL Editor):
+--   select email, marketing_consent_at from public.profiles where marketing_consent order by marketing_consent_at;
+
 -- На будущее (подписка): права доступа держать в отдельной таблице, например
 -- public.entitlements(user_id, plan, valid_until), которую пишет только сервер
 -- (вебхук платёжки с secret-ключом), а игрокам разрешено только читать свою строку.
