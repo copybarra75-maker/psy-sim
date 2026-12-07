@@ -364,7 +364,9 @@ const FORMS = {
   train:{n:'Тренинг',u:1,c:30000,lv:0,xp:3,fx:{char:4,emp:2,conf:4,fat:3},cards:[1],k:.3,
     t:['Два дня упражнений в парах. Вы обнимали незнакомцев и плакали. Это засчитали как практику.','Интенсив на выходных: много кофе, ролевые игры и сертификат с печатью.']},
   online:{n:'Интернет-курс',u:1,c:9990,lv:0,xp:1,fx:{know:3,conf:6,eth:-2},cards:[],k:0,
-    t:['Вы посмотрели 40 видеоуроков на скорости ×2. Сертификат красивый.','Курс оказался записью вебинара 2017 года. Зато есть сертификат.']}
+    t:['Вы посмотрели 40 видеоуроков на скорости ×2. Сертификат красивый.','Курс оказался записью вебинара 2017 года. Зато есть сертификат.']},
+  yt:{n:'Видео на YouTube',u:1,c:0,lv:0,xp:1,fx:{know:2,conf:3},cards:[],k:0,
+    t:['Месяц роликов на YouTube. Алгоритм теперь советует вам только психологов и котиков.','Вы посмотрели лекцию, три разбора и один скандал между психологами в комментариях.']}
 };
 const PROGS = {
   psa:['Институт психоанализа: 4 года и личный анализ','Курс «Введение в психоанализ»','Тренинг «Работа с переносом»','Интернет-курс «Фрейд за 21 день»'],
@@ -378,8 +380,10 @@ const PROGS = {
   emdr:['Сертификация ДПДГ, уровни 1–3','Курс «ДПДГ: первая ступень»','Тренинг «Работа с травмой»','Онлайн-курс «Глаза вправо — и травмы нет»'],
   schema:['Сертификация по схема-терапии, 2 года','Курс «Основы схема-терапии»','Тренинг «Режимы и схемы»','Интернет-курс «Найди свой режим»']
 };
-const FKEYS = ['long', 'mid', 'train', 'online'];
+const FKEYS = ['long', 'mid', 'train', 'online', 'yt'];
+const progName = (d, f) => f === 'yt' ? `Ролики «${DIRS[d].n} за 10 минут»` : PROGS[d][FKEYS.indexOf(f)];
 const VUZ = {
+  none:{n:'Без высшего образования',d:'YouTube, книжки и уверенность в себе. Зато сразу к курсам и с деньгами. В клинику без диплома не возьмут.',c:0,u:2,fx:{know:2,conf:8,eth:-3}},
   budget:{n:'Психфак на бюджете',d:'Пять лет, сессии и курсовая про Выготского. Бесплатно, если поступили.',c:0,u:0,fx:{know:20,refl:5,anx:5}},
   paid:{n:'Платный психфак',d:'То же самое, но за деньги и без нервов на вступительных.',c:150000,u:0,fx:{know:15,char:3}},
   retrain:{n:'Переподготовка после другой профессии',d:'Год вечерних занятий после бухгалтерии или IT. Жизненный опыт есть, теории меньше.',c:100000,u:2,fx:{know:8,exp:10,char:5}},
@@ -411,12 +415,12 @@ function applyProg(d, f) {
   let r = pick(F.t) + ' ' + ch(progFx(d, f)) + '.';
   if (cs.length) r += ' Новые карты: ' + cs.map(c => `«${c.n}»`).join(', ') + '.';
   if (f === 'online' && Math.random() < .25) r += ' Последний урок оказался продажей марафона за 150 000 ₽. ' + ch({eth:-3, cyn:4}) + '.';
-  S.edu.push(PROGS[d][FKEYS.indexOf(f)]);
+  S.edu.push(progName(d, f));
   return r;
 }
 function progList(d, free, btn) {
   return FKEYS.map((f, i) => { const F = FORMS[f], ok = S.money >= F.c && free >= F.u;
-    return `<button class="btn opt" data-prog="${d}|${f}" ${ok ? '' : 'disabled'}><b>${PROGS[d][i]}</b><small>${F.n} · ${btn(F.u)} · ${rub(F.c)}</small><small>${progInfo(d, f)}</small></button>`; }).join('');
+    return `<button class="btn opt" data-prog="${d}|${f}" ${ok ? '' : 'disabled'}><b>${progName(d, f)}</b><small>${F.n} · ${btn(F.u)} · ${rub(F.c)}</small><small>${progInfo(d, f)}</small></button>`; }).join('');
 }
 function studyModal(d) {
   d = d || S.dir;
@@ -541,7 +545,7 @@ function createView() {
     ${top.map(d => `<button class="btn opt" data-dir="${d}"><b>${DIRS[d].n}</b><small>${DIRS[d].d}</small></button>`).join('')}
     <details><summary>Выбрать другое направление</summary>${Object.keys(DIRS).filter(d => !top.includes(d)).map(d => `<button class="btn opt" data-dir="${d}"><b>${DIRS[d].n}</b><small>${DIRS[d].d}</small></button>`).join('')}</details></div></div>`;
   }
-  if (S.step === 3) return head + `<div class="panel" style="max-width:760px"><p class="note">Этап 2. Обучение</p><h2>Высшее образование</h2>
+  if (S.step === 3) return head + `<div class="panel" style="max-width:760px"><p class="note">Этап 2. Обучение</p><h2>Высшее образование — по желанию</h2><p>Курсы, тренинги и ролики будут доступны в любом случае, даже без диплома.</p>
     ${Object.entries(VUZ).map(([k, v]) => `<button class="btn opt ${S.vuz === k ? 'on' : ''}" data-vuz="${k}" ${S.money < v.c ? 'disabled' : ''}><b>${v.n}</b><small>${v.d}</small><small>${v.c ? rub(v.c) : 'бесплатно'}${v.u ? ' · +' + v.u + ' мес. на курсы' : ''} · ${fxText(v.fx)}</small></button>`).join('')}
     <p style="margin-top:18px">Как вы учились?</p>
     <div class="seg">${[['top', 'Отличником', '+Знания'], ['prac', 'На практике', '+Опыт, +Эмпатия'], ['party', 'Душой компании', '+Харизма']].map(([k, n, d]) => `<button class="btn ${S.study === k ? 'on' : ''}" data-study="${k}">${n}<small>${d}</small></button>`).join('')}</div>
@@ -560,7 +564,7 @@ function createView() {
     <button class="btn main" data-topractice="1" style="margin-top:12px">${S.units ? 'Хватит учиться, пора работать' : 'Открыть практику'}</button></div></main></div></div>`;
   }
   return head + `<div class="panel" style="max-width:760px"><p class="note">Этап 3. Старт практики</p><h2>Где начнёте работать?</h2>
-    ${Object.entries(FORMATS).map(([k, f]) => `<button class="btn opt ${S.fmt === k ? 'on' : ''}" data-fmt="${k}"><b>${f.n}</b><small>${f.d}</small></button>`).join('')}
+    ${Object.entries(FORMATS).map(([k, f]) => { const no = k === 'clinic' && S.vuz === 'none'; return `<button class="btn opt ${S.fmt === k ? 'on' : ''}" data-fmt="${k}" ${no ? 'disabled' : ''}><b>${f.n}</b><small>${no ? 'Нужен диплом о высшем образовании' : f.d}</small></button>`; }).join('')}
     <p class="note">На старте: ${rub(S.money)}</p>
     <button class="btn main" data-go="1">Открыть практику</button></div></div>`;
 }
@@ -603,8 +607,8 @@ document.addEventListener('click', e => {
   else if (d.vuz) { S.vuz = d.vuz; render(); }
   else if (d.vuzgo) { const v = VUZ[S.vuz]; S.money -= v.c; S.units += v.u; ch(v.fx); ch(({top:{know:10}, prac:{exp:8, emp:5}, party:{char:12}})[S.study]); S.step = 4; render(); }
   else if (d.prog) { closeModal(); const [pd, pf] = d.prog.split('|'), F = FORMS[pf];
-    if (S.stage === 'create') { S.units -= F.u; const r = applyProg(pd, pf); render(); modal(PROGS[pd][FKEYS.indexOf(pf)], `<p>${r}</p>`); }
-    else { S.slots -= F.u; const r = applyProg(pd, pf); render(); modal(PROGS[pd][FKEYS.indexOf(pf)], `<p>${r}</p>`); } }
+    if (S.stage === 'create') { S.units -= F.u; const r = applyProg(pd, pf); render(); modal(progName(pd, pf), `<p>${r}</p>`); }
+    else { S.slots -= F.u; const r = applyProg(pd, pf); render(); modal(progName(pd, pf), `<p>${r}</p>`); } }
   else if (d.job) { S.units--; render(); modal('Подработка', '<p>' + pick(['Месяц администратором в салоне красоты: клиентки рассказывали вам всё, бесплатно.', 'Месяц в колл-центре. Отличная школа работы с гневом. Своим.']) + ' ' + ch({money:40000, fat:8, cyn:2}) + '.</p>'); }
   else if (d.ether) { S.units--; render(); modal('Личная терапия', '<p>Месяц у своего терапевта. Оказалось, вы выбрали профессию не просто так. ' + ch({money:-40000, anx:-10, fear:-6, refl:6}) + '.</p>'); }
   else if (d.topractice) { S.step = 5; render(); }
