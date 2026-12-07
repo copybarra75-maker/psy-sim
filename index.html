@@ -180,7 +180,7 @@ let S = null, Q = [];
 function fresh() {
   return {stage:'create', step:0, name:'', sex:'f', age:'mid', qi:0, score:{}, dir:null, fmt:'priv', price:1,
     st:{know:30,emp:40,exp:0,intu:20,refl:25,eth:60,char:30,fear:30,anger:10,cyn:5,conf:20,fat:10,burn:0,anx:25,lone:40,rep:10,fame:5,close:0},
-    money:150000, month:1, slots:SLOTS, lv:{}, xp:{}, deck:[], clients:[], queue:[], ad:0, home:false,
+    money:300000, month:1, units:8, edu:[], slots:SLOTS, lv:{}, xp:{}, deck:[], clients:[], queue:[], ad:0, home:false,
     partner:false, married:false, book:false, complaints:0, debt:0, warns:0, firstWarn:0, warned:{}, view:null, retire:false, uid:1};
 }
 const g = (f, m) => S.sex === 'f' ? f : m;
@@ -261,8 +261,7 @@ const ACTS = [
   {id:'smm',n:'Соцсети',d:'1 слот: +Известность, +Самоуверенность',s:1,c:0},
   {id:'lect',n:'Лекция',d:'1 слот: проверка Харизмы',s:1,c:0},
   {id:'ads',n:'Таргет-реклама',d:'25 000 ₽: +2 заявки в следующем месяце',s:0,c:25000},
-  {id:'train',n:'Тренинг',d:'1 слот, 20 000 ₽: +уровень своего направления',s:1,c:20000},
-  {id:'course',n:'Курс нового направления',d:'2 слота, 60 000 ₽: новые карты',s:2,c:60000}
+  {id:'study',n:'Учёба',d:'курсы, тренинги и интернет-курсы, от 1 слота',s:1,c:9990}
 ];
 
 function planView() {
@@ -333,8 +332,7 @@ function play(id) {
 
 function act(id) {
   const a = ACTS.find(x => x.id === id), st = S.st;
-  if (id === 'course') return courseModal();
-  if (id === 'train') return trainModal();
+  if (id === 'study') return studyModal();
   S.slots -= a.s; S.money -= a.c;
   let t = '', r = '';
   if (id === 'rest') { t = 'Отдых'; r = 'Вы весь день не отвечали на сообщения. Это было прекрасно. ' + ch({fat:-25, anx:-5}); }
@@ -357,14 +355,74 @@ function homeAct() {
   return pick(['Вы смотрели сериал и ни разу не подумали о работе.', 'Ужин, прогулка и долгий разговор не о клиентах.']) + ' ' + ch({close:12, lone:-15, fat:-8});
 }
 
-function courseModal() {
-  const free = Object.keys(DIRS).filter(d => !(d in S.lv));
-  modal('Курс нового направления', `<p>Курс стоит 60 000 ₽ и 2 слота. Карты направления сразу добавятся в колоду.</p>`,
-    free.map(d => ({l:`${DIRS[d].n}`, s:DIRS[d].d, f:() => { S.slots -= 2; S.money -= 60000; S.lv[d] = 1; S.xp[d] = 0; S.deck.push(...CARDS.filter(c => c.d === d).map(c => c.id)); ch({know:6}); render(); }})).concat([{l:'Передумать', f:render}]));
+// ===== Обучение =====
+const FORMS = {
+  long:{n:'Продолжительный курс',u:4,c:180000,lv:2,xp:0,fx:{know:10,refl:6,eth:5,conf:-5,fat:10},cards:[0,1],k:1,
+    t:['Четыре года, сотни часов супервизии и личной терапии. Вы наконец понимаете, как мало понимаете.','Диплом получен. Преподаватель сказал «вы готовы», и вы ему почти поверили.']},
+  mid:{n:'Трёхмесячные курсы',u:2,c:90000,lv:1,xp:0,fx:{know:5,conf:3,fat:5},cards:[0],k:.5,
+    t:['Три месяца лекций по вечерам. Вы научились красиво рисовать схемы на флипчарте.','Курс окончен. В группе было трое бухгалтеров и один бывший полицейский. Все теперь психологи.']},
+  train:{n:'Тренинг',u:1,c:30000,lv:0,xp:3,fx:{char:4,emp:2,conf:4,fat:3},cards:[1],k:.3,
+    t:['Два дня упражнений в парах. Вы обнимали незнакомцев и плакали. Это засчитали как практику.','Интенсив на выходных: много кофе, ролевые игры и сертификат с печатью.']},
+  online:{n:'Интернет-курс',u:1,c:9990,lv:0,xp:1,fx:{know:3,conf:6,eth:-2},cards:[],k:0,
+    t:['Вы посмотрели 40 видеоуроков на скорости ×2. Сертификат красивый.','Курс оказался записью вебинара 2017 года. Зато есть сертификат.']}
+};
+const PROGS = {
+  psa:['Институт психоанализа: 4 года и личный анализ','Курс «Введение в психоанализ»','Тренинг «Работа с переносом»','Интернет-курс «Фрейд за 21 день»'],
+  jung:['Юнгианская программа: 3 года и анализ снов','Курс «Архетипы и комплексы»','Тренинг «Песочная терапия»','Вебинар «Найди свою Тень за вечер»'],
+  gest:['Гештальт-институт: 4 ступени и терапевтическая группа','Курс «Основы гештальт-терапии»','Интенсив «Работа с пустым стулом»','Онлайн-курс «Закрой все гештальты»'],
+  cbt:['Программа КПТ с супервизией, 2 года','Курс «КПТ тревоги и депрессии»','Тренинг «Сократический диалог»','Интернет-курс «Перепрошей мышление»'],
+  exist:['Экзистенциальная школа: 3 года и Франкл в оригинале','Курс «Смысл, свобода, смерть»','Семинар «Встреча с конечностью»','Марафон «Найди предназначение за 7 дней»'],
+  hyp:['Школа эриксоновского гипноза, 2 года','Курс «Эриксоновский гипноз»','Тренинг «Наведение транса»','Видеокурс «Гипноз для начинающих (и для свиданий)»'],
+  nlp:['Мастер-практик НЛП с международным сертификатом','Курс «Практик НЛП»','Тренинг «Якорение и рефрейминг»','Интернет-курс «НЛП: управляй людьми»'],
+  roj:['Программа человекоцентрированной терапии, 3 года','Курс «Подход Карла Роджерса»','Тренинг «Эмпатическое слушание»','Вебинар «Прими себя за 90 минут»'],
+  emdr:['Сертификация ДПДГ, уровни 1–3','Курс «ДПДГ: первая ступень»','Тренинг «Работа с травмой»','Онлайн-курс «Глаза вправо — и травмы нет»'],
+  schema:['Сертификация по схема-терапии, 2 года','Курс «Основы схема-терапии»','Тренинг «Режимы и схемы»','Интернет-курс «Найди свой режим»']
+};
+const FKEYS = ['long', 'mid', 'train', 'online'];
+const VUZ = {
+  budget:{n:'Психфак на бюджете',d:'Пять лет, сессии и курсовая про Выготского. Бесплатно, если поступили.',c:0,u:0,fx:{know:20,refl:5,anx:5}},
+  paid:{n:'Платный психфак',d:'То же самое, но за деньги и без нервов на вступительных.',c:150000,u:0,fx:{know:15,char:3}},
+  retrain:{n:'Переподготовка после другой профессии',d:'Год вечерних занятий после бухгалтерии или IT. Жизненный опыт есть, теории меньше.',c:100000,u:2,fx:{know:8,exp:10,char:5}},
+  distance:{n:'Заочка в филиале',d:'Дёшево и быстро. Диплом настоящий, знания — как повезёт.',c:50000,u:1,fx:{know:8,cyn:5,conf:5}}
+};
+const progCost = f => FORMS[f].c;
+function progFx(d, f) {
+  const F = FORMS[f], o = {...F.fx};
+  for (const k in DIRS[d].m) o[k] = (o[k] || 0) + Math.round(DIRS[d].m[k] * F.k);
+  return o;
 }
-function trainModal() {
-  modal('Тренинг', '<p>Интенсив на выходных: +1 уровень выбранного направления и немного знаний.</p>',
-    Object.keys(S.lv).map(d => ({l:`${DIRS[d].n}, сейчас уровень ${S.lv[d]}`, f:() => { S.slots--; S.money -= 20000; S.lv[d]++; ch({know:3, fat:5}); render(); }})).concat([{l:'Передумать', f:render}]));
+function fxText(o) { return Object.entries(o).filter(([k, v]) => v).map(([k, v]) => (v > 0 ? '+' : '−') + Math.abs(v) + ' ' + LBL[k]).join(', '); }
+function progInfo(d, f) {
+  const F = FORMS[f], add = [];
+  if (F.lv) add.push(`+${F.lv} ур. направления`);
+  if (F.xp) add.push(`+${F.xp} к опыту метода`);
+  const cs = F.cards.map(i => CARDS.filter(c => c.d === d)[i]).filter(c => c && !S.deck.includes(c.id));
+  if (cs.length) add.push('карты: ' + cs.map(c => c.n).join(', '));
+  return add.concat(fxText(progFx(d, f))).join('; ');
+}
+function applyProg(d, f) {
+  const F = FORMS[f];
+  S.money -= F.c;
+  if (!(d in S.lv)) { S.lv[d] = 0; S.xp[d] = 0; }
+  S.lv[d] += F.lv; S.xp[d] += F.xp;
+  while (S.xp[d] >= 5) { S.xp[d] -= 5; S.lv[d]++; }
+  const cs = F.cards.map(i => CARDS.filter(c => c.d === d)[i]).filter(c => c && !S.deck.includes(c.id));
+  S.deck.push(...cs.map(c => c.id));
+  let r = pick(F.t) + ' ' + ch(progFx(d, f)) + '.';
+  if (cs.length) r += ' Новые карты: ' + cs.map(c => `«${c.n}»`).join(', ') + '.';
+  if (f === 'online' && Math.random() < .25) r += ' Последний урок оказался продажей марафона за 150 000 ₽. ' + ch({eth:-3, cyn:4}) + '.';
+  S.edu.push(PROGS[d][FKEYS.indexOf(f)]);
+  return r;
+}
+function progList(d, free, btn) {
+  return FKEYS.map((f, i) => { const F = FORMS[f], ok = S.money >= F.c && free >= F.u;
+    return `<button class="btn opt" data-prog="${d}|${f}" ${ok ? '' : 'disabled'}><b>${PROGS[d][i]}</b><small>${F.n} · ${btn(F.u)} · ${rub(F.c)}</small><small>${progInfo(d, f)}</small></button>`; }).join('');
+}
+function studyModal(d) {
+  d = d || S.dir;
+  modal('Учёба', `<p>Курс по любому направлению. Новое направление появится в колоде, уже знакомое прокачается.</p>
+    <div class="fld"><label for="sd">Направление</label><select id="sd" data-sd="1">${Object.keys(DIRS).map(k => `<option value="${k}" ${k === d ? 'selected' : ''}>${DIRS[k].n}${k in S.lv ? ', ур. ' + S.lv[k] : ''}</option>`).join('')}</select></div>
+    ${progList(d, S.slots, u => u + ' ' + (u === 1 ? 'слот' : 'слота'))}`, [{l:'Передумать', f:render}]);
 }
 
 const EVENTS = [
@@ -470,7 +528,7 @@ function endView() {
 }
 
 function createView() {
-  const head = `<div class="top"><b>Симулятор психолога</b><span>Создание героя</span></div><div class="wrap">`;
+  const head = `<div class="top"><b>Симулятор психолога</b><span>${S.step < 3 ? 'Создание героя' : S.step < 5 ? 'Обучение' : 'Старт практики'}</span></div><div class="wrap">`;
   if (S.step === 0) return head + `<div class="hero"><div><h1>Симулятор психолога</h1><p>Выучитесь, откройте практику, помогите людям и постарайтесь не выгореть. Сатирическая игра о профессии.</p>
     <div class="fld"><label for="nm">Имя героя</label><input id="nm" value="${esc(S.name)}" placeholder="Например, Анна" maxlength="30"></div>
     <div class="fld"><span>Пол</span><div class="seg"><button class="btn ${S.sex === 'f' ? 'on' : ''}" data-sex="f">Женщина</button><button class="btn ${S.sex === 'm' ? 'on' : ''}" data-sex="m">Мужчина</button></div></div>
@@ -483,21 +541,44 @@ function createView() {
     ${top.map(d => `<button class="btn opt" data-dir="${d}"><b>${DIRS[d].n}</b><small>${DIRS[d].d}</small></button>`).join('')}
     <details><summary>Выбрать другое направление</summary>${Object.keys(DIRS).filter(d => !top.includes(d)).map(d => `<button class="btn opt" data-dir="${d}"><b>${DIRS[d].n}</b><small>${DIRS[d].d}</small></button>`).join('')}</details></div></div>`;
   }
-  return head + `<div class="panel" style="max-width:760px"><h2>Последний вопрос перед стартом</h2><p>Как вы учились в вузе?</p>
+  if (S.step === 3) return head + `<div class="panel" style="max-width:760px"><p class="note">Этап 2. Обучение</p><h2>Высшее образование</h2>
+    ${Object.entries(VUZ).map(([k, v]) => `<button class="btn opt ${S.vuz === k ? 'on' : ''}" data-vuz="${k}" ${S.money < v.c ? 'disabled' : ''}><b>${v.n}</b><small>${v.d}</small><small>${v.c ? rub(v.c) : 'бесплатно'}${v.u ? ' · +' + v.u + ' мес. на курсы' : ''} · ${fxText(v.fx)}</small></button>`).join('')}
+    <p style="margin-top:18px">Как вы учились?</p>
     <div class="seg">${[['top', 'Отличником', '+Знания'], ['prac', 'На практике', '+Опыт, +Эмпатия'], ['party', 'Душой компании', '+Харизма']].map(([k, n, d]) => `<button class="btn ${S.study === k ? 'on' : ''}" data-study="${k}">${n}<small>${d}</small></button>`).join('')}</div>
-    <p style="margin-top:18px">Где начнёте работать?</p>
+    <p class="note">Денег на учёбу и жизнь: ${rub(S.money)}</p>
+    <button class="btn main" data-vuzgo="1" ${S.study && S.vuz ? '' : 'disabled'}>Дальше: курсы и тренинги</button></div></div>`;
+  if (S.step === 4) {
+    const d = S.edir || S.dir;
+    return head + `<div class="grid"><aside class="side panel">${sideView()}</aside><main><div class="panel"><p class="note">Этап 2. Обучение</p>
+    <h2>До открытия практики: ${S.units} мес. учёбы</h2><p>Деньги: <b>${rub(S.money)}</b>. Всё, что не потратите на курсы, останется на старт практики.</p>
+    ${!S.lv[S.dir] && !S.edu.length ? `<p class="note">Совет: без курса по направлению «${DIRS[S.dir].n}» у вас будут только базовые техники.</p>` : ''}
+    <div class="fld"><label for="ed">Направление</label><select id="ed">${Object.keys(DIRS).map(k => `<option value="${k}" ${k === d ? 'selected' : ''}>${DIRS[k].n}${k === S.dir ? ' (ваше)' : ''}${k in S.lv ? ', ур. ' + S.lv[k] : ''}</option>`).join('')}</select></div>
+    ${progList(d, S.units, u => u + ' мес.')}
+    <div class="acts" style="margin-top:12px"><button class="btn" data-job="1" ${S.units < 1 ? 'disabled' : ''}><b>Подработка</b><small>1 мес.: +40 000 ₽, +Усталость, +Цинизм</small></button>
+    <button class="btn" data-ether="1" ${S.units < 1 || S.money < 40000 ? 'disabled' : ''}><b>Личная терапия</b><small>1 мес., 40 000 ₽: −Тревога, −Страх, +Рефлексия</small></button></div>
+    ${S.edu.length ? `<p class="note">Пройдено: ${S.edu.map(esc).join(' · ')}</p>` : ''}
+    <button class="btn main" data-topractice="1" style="margin-top:12px">${S.units ? 'Хватит учиться, пора работать' : 'Открыть практику'}</button></div></main></div></div>`;
+  }
+  return head + `<div class="panel" style="max-width:760px"><p class="note">Этап 3. Старт практики</p><h2>Где начнёте работать?</h2>
     ${Object.entries(FORMATS).map(([k, f]) => `<button class="btn opt ${S.fmt === k ? 'on' : ''}" data-fmt="${k}"><b>${f.n}</b><small>${f.d}</small></button>`).join('')}
-    <button class="btn main" data-go="1" ${S.study ? '' : 'disabled'}>Открыть практику</button></div></div>`;
+    <p class="note">На старте: ${rub(S.money)}</p>
+    <button class="btn main" data-go="1">Открыть практику</button></div></div>`;
+}
+
+function toEdu(d) {
+  S.dir = d; S.step = 3;
+  S.money = ({young:200000, mid:300000, old:400000})[S.age];
+  if (S.age === 'old') ch({exp:20, fat:5});
+  ch(DIRS[d].m);
+  S.lv = {}; S.xp = {};
+  S.deck = CARDS.filter(c => c.d === 'base').map(c => c.id);
+  render();
 }
 
 function startGame() {
   const st = S.st;
-  if (S.age === 'young') { S.money = 110000; }
-  if (S.age === 'old') { S.money = 200000; ch({exp:20, fat:5}); }
-  ch(DIRS[S.dir].m);
-  ch(({top:{know:10}, prac:{exp:8, emp:5}, party:{char:12}})[S.study]);
-  S.lv = {[S.dir]:1}; S.xp = {[S.dir]:0};
-  S.deck = CARDS.filter(c => c.d === 'base' || c.d === S.dir).map(c => c.id);
+  if (!(S.dir in S.lv)) { S.lv[S.dir] = 0; S.xp[S.dir] = 0; }
+  ch({fat:-Math.round(S.st.fat / 2)});
   S.queue = [newClient(), newClient(), newClient()];
   S.stage = 'game'; render();
 }
@@ -518,7 +599,15 @@ document.addEventListener('click', e => {
   else if (d.age) { S.name = $('#nm').value; S.age = d.age; render(); }
   else if (d.next) { S.name = $('#nm').value.trim() || (S.sex === 'f' ? 'Анна' : 'Андрей'); S.step = 1; render(); }
   else if (d.qa !== undefined) { for (const [k, v] of Object.entries(QUIZ[S.qi].a[+d.qa][1])) S.score[k] = (S.score[k] || 0) + v; S.qi++; if (S.qi >= QUIZ.length) S.step = 2; render(); }
-  else if (d.dir) { S.dir = d.dir; S.step = 3; render(); }
+  else if (d.dir) toEdu(d.dir);
+  else if (d.vuz) { S.vuz = d.vuz; render(); }
+  else if (d.vuzgo) { const v = VUZ[S.vuz]; S.money -= v.c; S.units += v.u; ch(v.fx); ch(({top:{know:10}, prac:{exp:8, emp:5}, party:{char:12}})[S.study]); S.step = 4; render(); }
+  else if (d.prog) { closeModal(); const [pd, pf] = d.prog.split('|'), F = FORMS[pf];
+    if (S.stage === 'create') { S.units -= F.u; const r = applyProg(pd, pf); render(); modal(PROGS[pd][FKEYS.indexOf(pf)], `<p>${r}</p>`); }
+    else { S.slots -= F.u; const r = applyProg(pd, pf); render(); modal(PROGS[pd][FKEYS.indexOf(pf)], `<p>${r}</p>`); } }
+  else if (d.job) { S.units--; render(); modal('Подработка', '<p>' + pick(['Месяц администратором в салоне красоты: клиентки рассказывали вам всё, бесплатно.', 'Месяц в колл-центре. Отличная школа работы с гневом. Своим.']) + ' ' + ch({money:40000, fat:8, cyn:2}) + '.</p>'); }
+  else if (d.ether) { S.units--; render(); modal('Личная терапия', '<p>Месяц у своего терапевта. Оказалось, вы выбрали профессию не просто так. ' + ch({money:-40000, anx:-10, fear:-6, refl:6}) + '.</p>'); }
+  else if (d.topractice) { S.step = 5; render(); }
   else if (d.study) { S.study = d.study; render(); }
   else if (d.fmt) { S.fmt = d.fmt; render(); }
   else if (d.go) startGame();
@@ -531,7 +620,11 @@ document.addEventListener('click', e => {
   else if (d.retire) endGame('retire');
   else if (d.restart) { S = fresh(); render(); }
 });
-document.addEventListener('change', e => { if (e.target.id === 'price') { S.price = +e.target.value; render(); } });
+document.addEventListener('change', e => {
+  if (e.target.id === 'price') { S.price = +e.target.value; render(); }
+  if (e.target.id === 'ed') { S.edir = e.target.value; render(); }
+  if (e.target.id === 'sd') studyModal(e.target.value);
+});
 
 S = fresh(); render();
 }
