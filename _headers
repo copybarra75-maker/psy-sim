@@ -1,0 +1,6 @@
+# Дубли сайта не должны попадать в поиск: основной адрес — https://psy-sim.ru/
+https://www.psy-sim.ru/*
+  X-Robots-Tag: noindex
+
+https://psy-sim.blottomaster.workers.dev/*
+  X-Robots-Tag: noindex
