@@ -28,7 +28,8 @@
 {"@context":"https://schema.org","@type":"VideoGame","name":"Симулятор психолога","url":"https://psy-sim.ru/","image":"https://psy-sim.ru/og-image.png","description":"Сатирическая браузерная игра о профессии психолога: учёба, выбор направления, сессии с клиентами картами-техниками, репутация и борьба с выгоранием.","inLanguage":"ru","genre":["Симулятор","Сатира"],"gamePlatform":"Веб-браузер","applicationCategory":"Game","operatingSystem":"Любая","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"RUB"}}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Rubik:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Rubik:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Rubik:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
 <style>
 /* VOICE: сатирическая, тёплая, немного абсурдная — кабинет психолога глазами иронии
    IDEA: карточка клиента и колода техник на столе кабинета
@@ -318,8 +319,15 @@ function scene(cl) {
 }
 
 function render() {
-  draw(); queueSave();
+  try { draw(); } catch (e) { console.error(e); brokenView(e); return; }
+  queueSave();
   const top = $('#app .top'); if (top) top.insertAdjacentHTML('beforeend', acctBtn());
+}
+function brokenView(e) {
+  $('#app').innerHTML = `<div class="wrap"><div class="panel" style="max-width:640px;margin-top:40px"><h2>Сохранённая партия не открылась</h2>
+  <p>Похоже, сохранение в этом браузере повредилось или осталось от старой версии игры. Его копия останется в браузере, а играть можно начать заново.</p>
+  <p class="note">Ошибка: ${esc(String(e && e.message || e))}</p>
+  <button class="btn main" data-broken="1">Начать новую игру</button></div></div>`;
 }
 function draw() {
   const app = $('#app');
@@ -873,6 +881,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   const d = b.dataset;
   if (d.auth) { authAct(d.auth); return; }
+  if (d.broken) { try { localStorage.setItem(SAVE_KEY + '-broken', localStorage.getItem(SAVE_KEY) || ''); } catch (e) {} S = fresh(); render(); flush(); return; }
   if (d.m !== undefined) { const fn = Q[+d.m].f; closeModal(); fn(); return; }
   if (d.sex) { S.name = $('#nm').value; S.sex = d.sex; render(); }
   else if (d.age) { S.name = $('#nm').value; S.age = d.age; render(); }
