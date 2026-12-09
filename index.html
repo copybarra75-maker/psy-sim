@@ -74,7 +74,7 @@ button,select,input{font:inherit;font-size:16px}
 .sec{margin-top:22px}
 .slots{display:inline-flex;gap:5px;vertical-align:middle}.slots i{width:14px;height:14px;border-radius:50%;background:var(--mus)}.slots i.u{background:var(--line)}
 .scene{position:relative;border-radius:14px;overflow:hidden;background:var(--plum)}
-.scene svg{display:block;width:100%;height:auto}
+.scene svg,.scene .hero-img{display:block;width:100%;height:auto}
 .bub{position:absolute;max-width:46%;background:#fff;color:#26131f;border-radius:14px;padding:10px 14px;font-size:15px;box-shadow:0 2px 0 rgba(0,0,0,.15)}
 .bub.cli{left:3%;top:6%}.bub.her{right:3%;top:6%;background:#ffe6a8}
 .bub small{display:block;font-size:12px;color:#7a5f6e;margin-bottom:2px}
@@ -95,6 +95,18 @@ button,select,input{font:inherit;font-size:16px}
 .seg{display:flex;flex-wrap:wrap;gap:8px}.btn.on{background:var(--plum);color:#fff;border-color:var(--plum)}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center}
 @media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+/* Портрет героя */
+.faces{display:flex;flex-wrap:wrap;gap:12px}
+.face{width:92px;height:92px;padding:0;border:3px solid var(--line);border-radius:50%;overflow:hidden;background:#fff;cursor:pointer;flex:none}
+.face:hover{border-color:var(--plum)}.face.on{border-color:var(--plum);box-shadow:0 0 0 3px var(--mus)}
+.face:focus-visible{outline:3px solid var(--mus);outline-offset:3px}
+.face img,.ava img,.bub .ava img{display:block;width:100%;height:100%;object-fit:cover;transform-origin:50% 36%;transform:scale(1.75)}
+.ava{display:inline-block;width:40px;height:40px;border-radius:50%;overflow:hidden;background:#fff;border:2px solid rgba(255,255,255,.7);flex:none;align-self:center}
+.pf{margin-bottom:14px}.pf img{display:block;width:100%;height:auto;border-radius:12px;background:#fff}
+.pf p{margin:8px 0 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.bub .ava{width:34px;height:34px;float:left;margin:0 8px 0 0;border:0}
+.port{border-radius:14px;overflow:hidden;background:#fff;max-width:420px;justify-self:center}.port img{display:block;width:100%;height:auto}
+@media(min-width:861px){.top .ava{display:none}}
 .tag{display:inline-block;padding:2px 10px;border-radius:20px;background:var(--line);font-size:13px;margin:2px}
 .help{border:2px solid var(--teal);border-radius:12px;padding:14px;margin-top:14px}
 .note{font-size:13px;color:var(--mut)}
@@ -267,6 +279,19 @@ function fresh() {
     partner:false, married:false, book:false, complaints:0, debt:0, warns:0, firstWarn:0, warned:{}, view:null, retire:false, uid:1};
 }
 const g = (f, m) => S.sex === 'f' ? f : m;
+// Портреты: по 2 лица на пол и возраст, у каждого 4 выражения (img/hero/<id>[-joy|-anx|-tired].webp)
+const FACES = {f:{young:['f4','f1'], mid:['f2','f5'], old:['f6','f3']}, m:{young:['m4','m1'], mid:['m5','m2'], old:['m6','m3']}};
+const MOODS = {'':'Спокойно', joy:'В ресурсе', anx:'Тревожно', tired:'Нет сил'};
+function faceId() { const l = FACES[S.sex][S.age] || FACES.f.mid; return l.includes(S.face) ? S.face : l[0]; }
+function mood() {
+  const st = S.st;
+  if (st.burn >= 60 || st.fat >= 75) return 'tired';
+  if (st.anx >= 60 || st.fear >= 70) return 'anx';
+  if (st.rep >= 50 || (st.close >= 60 && st.burn < 30)) return 'joy';
+  return '';
+}
+function heroImg(m, w) { if (m === undefined) m = mood(); return `<img src="img/hero/${faceId()}${m ? '-' + m : ''}.webp" width="${w || 384}" height="${w || 384}" alt="${esc(S.name)}: ${MOODS[m].toLowerCase()}">`; }
+function rank() { const e = S.st.exp; return e < 20 ? 'Новичок' : e < 50 ? 'Практик' : e < 80 ? 'Опытный специалист' : 'Мастер'; }
 const ageMul = () => ({young:.8, mid:1, old:1.25})[S.age];
 
 function ch(o) {
@@ -333,7 +358,7 @@ function draw() {
   const app = $('#app');
   if (S.stage === 'create') { app.innerHTML = createView(); return; }
   if (S.stage === 'end') { app.innerHTML = endView(); return; }
-  app.innerHTML = `<div class="top"><b>Симулятор психолога</b><span class="who">${esc(S.name)}, ${DIRS[S.dir].n}</span><span>Месяц ${S.month} из ${MAXM}</span><span>${rub(S.money)}</span>${miniView()}</div>
+  app.innerHTML = `<div class="top"><b>Симулятор психолога</b><span class="ava" title="${MOODS[mood()]}">${heroImg(undefined, 40)}</span><span class="who">${esc(S.name)}, ${DIRS[S.dir].n}</span><span>Месяц ${S.month} из ${MAXM}</span><span>${rub(S.money)}</span>${miniView()}</div>
   <div class="wrap"><div class="grid">${sideBox()}<main>${S.view ? sessionView() : planView()}</main></div></div>`;
 }
 
@@ -347,7 +372,9 @@ function sideBox() {
 }
 document.addEventListener('toggle', e => { if (e.target.id === 'side' && matchMedia('(max-width:860px)').matches) window.sideOpen = e.target.open; }, true);
 function sideView() {
-  return `<h3>Светлые качества</h3>${POS.map(k => bar(k, '')).join('')}
+  const m = mood();
+  return `<div class="pf">${heroImg(m)}<p><b>${esc(S.name)}</b><span class="tag">${rank()}</span><span class="note">${MOODS[m]}</span></p></div>
+  <h3>Светлые качества</h3>${POS.map(k => bar(k, '')).join('')}
   <h3>Тёмные стороны</h3>${NEG.map(k => bar(k, 'neg')).join('')}
   <h3>Мир вокруг</h3>${RES.map(k => bar(k, 'rs')).join('')}
   <p class="note">Направления: ${Object.keys(S.lv).map(d => `<span class="tag">${DIRS[d].n}, ур. ${S.lv[d]}</span>`).join(' ')}</p>
@@ -392,7 +419,7 @@ function sessionView() {
   } else {
     body = `<div class="res ${v.good ? '' : 'bad'}"><b>${v.title}</b><p>${v.fx}</p>${v.extra ? `<p><b>${v.extra}</b></p>` : ''}<button class="btn main" data-back="1">Вернуться к делам</button></div>`;
   }
-  return `<div class="scene">${scene(cl)}<div class="bub cli"><small>${cl.t.n}</small>${v.cline}</div>${v.hline ? `<div class="bub her"><small>${esc(S.name)}</small>${v.hline}</div>` : ''}</div>
+  return `<div class="scene">${scene(cl)}<div class="bub cli"><small>${cl.t.n}</small>${v.cline}</div>${v.hline ? `<div class="bub her"><span class="ava">${heroImg(v.phase === 'choose' ? undefined : v.good ? 'joy' : 'anx', 34)}</span><small>${esc(S.name)}</small>${v.hline}</div>` : ''}</div>
   <div class="row" style="margin-top:12px"><div style="flex:1 1 220px">${mini('Проблема', cl.pr, 'neg')}</div><div style="flex:1 1 220px">${mini('Доверие', cl.tr, '')}</div></div>${body}`;
 }
 
@@ -631,7 +658,7 @@ function endView() {
   <div class="wrap"><div class="hero"><div><p class="note">Финал</p><h1>${t}</h1><p>${e.x()}</p>${epi ? `<p>${epi}</p>` : ''}
   ${e.help ? `<div class="help"><b>Психологам тоже нужна помощь, и просить о ней — нормально.</b><p>Если вам сейчас тяжело, поговорите с близкими или позвоните на линию поддержки. Экстренная помощь: 112. Телефоны доверия разных стран: <a href="https://findahelpline.com">findahelpline.com</a>.</p></div>` : ''}
   <p class="note">Деньги: ${rub(S.money)} · Репутация ${st.rep} · Известность ${st.fame} · Опыт ${st.exp} · Выгорание ${st.burn}</p>
-  <button class="btn main" data-restart="1">Играть заново</button></div><div class="scene">${scene(null)}</div></div></div>`;
+  <button class="btn main" data-restart="1">Играть заново</button></div>${S.end === 'silence' ? `<div class="scene">${scene(null)}</div>` : `<div class="port">${heroImg(S.end === 'patient' ? 'tired' : 'joy')}</div>`}</div></div>`;
 }
 
 function createView() {
@@ -640,7 +667,8 @@ function createView() {
     <div class="fld"><label for="nm">Имя героя</label><input id="nm" value="${esc(S.name)}" placeholder="Например, Анна" maxlength="30"></div>
     <div class="fld"><span>Пол</span><div class="seg"><button class="btn ${S.sex === 'f' ? 'on' : ''}" data-sex="f">Женщина</button><button class="btn ${S.sex === 'm' ? 'on' : ''}" data-sex="m">Мужчина</button></div></div>
     <div class="fld"><span>Возраст</span><div class="seg"><button class="btn ${S.age === 'young' ? 'on' : ''}" data-age="young">23–29<small>устаёт меньше, доверяют меньше</small></button><button class="btn ${S.age === 'mid' ? 'on' : ''}" data-age="mid">30–44<small>сбалансированный старт</small></button><button class="btn ${S.age === 'old' ? 'on' : ''}" data-age="old">45+<small>доверяют больше, устаёт быстрее</small></button></div></div>
-    <button class="btn main" data-next="1">К опроснику</button></div><div class="scene">${scene(null)}</div></div></div>`;
+    <div class="fld"><span>Внешность</span><div class="faces">${FACES[S.sex][S.age].map((id, i) => `<button class="face ${id === faceId() ? 'on' : ''}" data-face="${id}" aria-pressed="${id === faceId()}" aria-label="Портрет ${i + 1}"><img src="img/hero/${id}.webp" width="92" height="92" alt=""></button>`).join('')}</div><small class="note">По ходу игры лицо будет меняться: от успехов, тревоги и усталости.</small></div>
+    <button class="btn main" data-next="1">К опроснику</button></div><div class="scene"><img class="hero-img" src="img/hero-${S.sex === 'm' ? 'm' : 'f'}.webp" width="1024" height="680" alt="Психолог в кресле слушает клиента на диване"></div></div></div>`;
   if (S.step === 1) { const q = QUIZ[S.qi]; return head + `<div class="panel" style="max-width:640px"><p class="note">Вопрос ${S.qi + 1} из ${QUIZ.length}</p><h2>${q.q}</h2>${q.a.map((a, i) => `<button class="btn opt" data-qa="${i}">${a[0]}</button>`).join('')}</div></div>`; }
   if (S.step === 2) {
     const top = Object.keys(DIRS).sort((a, b) => (S.score[b] || 0) - (S.score[a] || 0)).slice(0, 3);
@@ -934,7 +962,8 @@ document.addEventListener('click', e => {
   if (d.m !== undefined) { const fn = Q[+d.m].f; closeModal(); fn(); return; }
   if (d.sex) { S.name = $('#nm').value; S.sex = d.sex; render(); }
   else if (d.age) { S.name = $('#nm').value; S.age = d.age; render(); }
-  else if (d.next) { S.name = $('#nm').value.trim() || (S.sex === 'f' ? 'Анна' : 'Андрей'); S.step = 1; render(); }
+  else if (d.face) { S.name = $('#nm').value; S.face = d.face; render(); }
+  else if (d.next) { S.name = $('#nm').value.trim() || (S.sex === 'f' ? 'Анна' : 'Андрей'); S.face = faceId(); S.step = 1; render(); }
   else if (d.qa !== undefined) { for (const [k, v] of Object.entries(QUIZ[S.qi].a[+d.qa][1])) S.score[k] = (S.score[k] || 0) + v; S.qi++; if (S.qi >= QUIZ.length) S.step = 2; render(); }
   else if (d.dir) toEdu(d.dir);
   else if (d.vuz) { S.vuz = d.vuz; render(); }
