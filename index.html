@@ -787,6 +787,14 @@ async function ensureProfile() {
   return true;
 }
 
+function sentModal(em) {
+  $('#ov').innerHTML = `<div class="ov" data-acct data-sent role="dialog" aria-modal="true" aria-label="Письмо отправлено"><div class="mod"><h2>Письмо отправлено</h2>
+    <p>Ссылка для входа ушла на <b>${esc(em)}</b>. Откройте письмо в этом браузере, нажмите на ссылку и возвращайтесь сюда.</p>
+    <p class="note">Письма нет пару минут? Проверьте папку «Спам».</p>
+    <button class="btn opt main" data-auth="try">Войти<small>если вы уже открыли ссылку из письма</small></button>
+    <button class="btn opt" data-auth="guest">Продолжить без формальностей<small>играть сейчас, войти можно позже</small></button></div></div>`;
+  $('#ov [data-auth="try"]').focus();
+}
 function acctModal(msg, mode) {
   let body;
   if (!hasCfg()) body = `<p>Прогресс сохраняется автоматически в этом браузере. Вход и облачные сохранения скоро появятся.</p>`;
@@ -811,6 +819,13 @@ function acctModal(msg, mode) {
 async function authAct(a) {
   if (a === 'menu') return acctModal();
   if (a === 'close') { closeModal(); return; }
+  if (a === 'guest') { closeModal(); render(); return; }
+  if (a === 'try') {
+    const {data} = await sb.auth.getSession();
+    const u = data && data.session && data.session.user;
+    if (u) { closeModal(); render(); toast('Вы вошли как ' + (u.email || 'игрок') + '.'); return; }
+    return acctModal({t:'Войти пока не получилось: ссылка из письма ещё не открыта в этом браузере. Введите почту, и мы пришлём новую.', bad:true}, 'login');
+  }
   if (a === 'new') {
     closeModal();
     modal('Начать заново?', '<p>Текущая партия будет стёрта и здесь, и в облаке.</p>', [
@@ -835,7 +850,8 @@ async function authAct(a) {
     if (!pendingConsent()) return acctModal({t:'Чтобы войти, примите политику конфиденциальности.', bad:true});
     flush();
     const {error} = await sb.auth.signInWithOtp({email:em, options:{emailRedirectTo:here()}});
-    acctModal(error ? {t:'Письмо не отправилось: ' + error.message, bad:true} : {t:'Ссылка отправлена на ' + em + '. Откройте письмо на этом устройстве.'});
+    if (error) return acctModal({t:'Письмо не отправилось: ' + error.message, bad:true});
+    sentModal(em);
     return;
   }
   if (a === 'out') { flush(); await sb.auth.signOut(); closeModal(); render(); toast('Вы вышли. Прогресс остался в облаке.'); }
@@ -868,6 +884,7 @@ function initCloud() {
       const u = session ? session.user : null;
       const changed = (u && u.id) !== (user && user.id);
       user = u;
+      if (u && $('#ov [data-sent]')) { closeModal(); toast('Вы вошли как ' + (u.email || 'игрок') + '.'); }
       if (!u) { synced = null; cloudAt = null; profile = null; }
       if (changed && u) setTimeout(syncOnLogin, 0);
       render();
