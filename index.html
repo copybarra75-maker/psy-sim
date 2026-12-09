@@ -835,7 +835,11 @@ async function authAct(a) {
     if (!pendingConsent()) return acctModal({t:'Чтобы войти, примите политику конфиденциальности.', bad:true});
     flush();
     const {error} = await sb.auth.signInWithOtp({email:em, options:{emailRedirectTo:here()}});
-    acctModal(error ? {t:'Письмо не отправилось: ' + error.message, bad:true} : {t:'Ссылка отправлена на ' + em + '. Откройте письмо на этом устройстве.'});
+    if (error) return acctModal({t:'Письмо не отправилось: ' + error.message, bad:true});
+    modal('Письмо отправлено', `<p>Мы отправили ссылку для входа на <b>${esc(em)}</b>. Откройте письмо на этом устройстве и нажмите на ссылку: вы вернётесь в игру уже со входом.</p>
+      <p class="note">Письма нет пару минут? Проверьте папку «Спам» или отправьте ещё раз.</p>`, [
+      {l:'Играть, пока жду письмо', s:'прогресс сохранится и перенесётся в облако после входа', f:() => render()},
+      {l:'Указать другую почту', f:() => acctModal()}]);
     return;
   }
   if (a === 'out') { flush(); await sb.auth.signOut(); closeModal(); render(); toast('Вы вышли. Прогресс остался в облаке.'); }
