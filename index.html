@@ -787,9 +787,9 @@ async function ensureProfile() {
   return true;
 }
 
-function sentModal(em) {
-  $('#ov').innerHTML = `<div class="ov" data-acct data-sent role="dialog" aria-modal="true" aria-label="Письмо отправлено"><div class="mod"><h2>Письмо отправлено</h2>
-    <p>Ссылка для входа ушла на <b>${esc(em)}</b>. Откройте письмо в этом браузере, нажмите на ссылку и возвращайтесь сюда.</p>
+function sentModal(em, reg) {
+  $('#ov').innerHTML = `<div class="ov" data-acct data-sent role="dialog" aria-modal="true" aria-label="Письмо отправлено"><div class="mod"><h2>${reg ? 'Подтвердите почту' : 'Письмо отправлено'}</h2>
+    <p>${reg ? `Аккаунт создан. Осталось подтвердить почту: письмо ушло на <b>${esc(em)}</b>. Откройте его в этом браузере и нажмите на кнопку. Дальше будете входить по паролю, без писем.` : `Ссылка для входа ушла на <b>${esc(em)}</b>. Откройте письмо в этом браузере, нажмите на ссылку и возвращайтесь сюда.`}</p>
     <p class="note">Письма нет пару минут? Проверьте папку «Спам».</p>
     <button class="btn opt main" data-auth="try">Войти<small>если вы уже открыли ссылку из письма</small></button>
     <button class="btn opt" data-auth="guest">Продолжить без формальностей<small>играть сейчас, войти можно позже</small></button></div></div>`;
@@ -802,18 +802,23 @@ function acctModal(msg, mode) {
   else if (user) body = `<p>Вы вошли как <b>${esc(user.email || 'игрок')}</b>. Прогресс сохраняется в облаке и доступен на любом устройстве.</p>
     <p class="note">${cloudErr ? 'Ошибка облака: ' + esc(cloudErr) : cloudAt ? 'Последнее сохранение в облаке: ' + tm(cloudAt) : 'Сохранение в облаке появится после первого хода.'}</p>
     ${profile ? `<label class="chk"><input type="checkbox" id="mkt" ${profile.marketing_consent ? 'checked' : ''}><span>Получать письма о новых книгах, курсах и супервизиях автора игры</span></label>` : ''}
+    <div class="fld"><label for="npw">Пароль для входа: задайте или смените, чтобы входить без писем</label><input id="npw" type="password" autocomplete="new-password" placeholder="не короче 6 символов"></div>
+    <button class="btn opt" data-auth="setpw">Сохранить пароль</button>
     <p class="note"><a href="privacy.html" target="_blank">Политика конфиденциальности</a> · удалить аккаунт и данные: напишите на адрес из политики.</p>
     <button class="btn opt" data-auth="out">Выйти<small>прогресс останется в облаке</small></button>`;
-  else body = `<p>${mode === 'reg' ? 'Зарегистрируйтесь по почте: пришлём ссылку, по ней вы попадёте в игру, а прогресс будет храниться в облаке и не потеряется при смене устройства.' : mode === 'login' ? 'Введите почту, с которой играли раньше: пришлём ссылку для входа, и партия загрузится из облака.' : 'Войдите, чтобы прогресс хранился в облаке и не терялся при смене устройства. Без входа игра тоже работает.'}</p>
+  else { const reg = mode === 'reg'; body = `<p>${reg ? 'Придумайте пароль: по нему будете входить в игру, а прогресс будет храниться в облаке и не потеряется при смене устройства.' : mode === 'login' ? 'Введите почту и пароль, и партия загрузится из облака. Нет пароля или забыли его? Пришлём ссылку на почту.' : 'Войдите, чтобы прогресс хранился в облаке и не терялся при смене устройства. Без входа игра тоже работает.'}</p>
     ${consentBoxes()}
-    ${CFG.google ? '<button class="btn opt main" data-auth="google">Войти через Google</button>' : ''}
-    <div class="fld"><label for="em">${CFG.google ? 'Или по почте' : 'По почте'}: пришлём ссылку для входа</label><input id="em" type="email" autocomplete="email" placeholder="you@example.com" value="${esc(emVal)}"></div>
-    <button class="btn opt ${CFG.google ? '' : 'main'}" data-auth="mail">Прислать ссылку</button>`;
+    ${CFG.google ? '<button class="btn opt" data-auth="google">Войти через Google</button>' : ''}
+    <div class="fld"><label for="em">Почта</label><input id="em" type="email" autocomplete="email" placeholder="you@example.com" value="${esc(emVal)}"></div>
+    <div class="fld"><label for="pw">Пароль${reg ? ' (не короче 6 символов)' : ''}</label><input id="pw" type="password" autocomplete="${reg ? 'new-password' : 'current-password'}"></div>
+    <button class="btn opt main" data-auth="${reg ? 'signup' : 'pass'}">${reg ? 'Зарегистрироваться' : 'Войти'}</button>
+    <button class="btn opt" data-auth="mail">Прислать ссылку на почту<small>${reg ? 'без пароля: войти по ссылке из письма' : 'без пароля или если забыли его'}</small></button>
+    <button class="btn opt" data-auth="${reg ? 'tologin' : 'toreg'}">${reg ? 'Уже играли? Войти' : 'Впервые здесь? Зарегистрироваться'}</button>`; }
   $('#ov').innerHTML = `<div class="ov" data-acct role="dialog" aria-modal="true" aria-label="Аккаунт"><div class="mod"><h2>${user ? 'Аккаунт' : !hasCfg() ? 'Меню' : mode === 'reg' ? 'Стать психологом' : 'Вход'}</h2>
     ${msg ? `<p class="${msg.bad ? 'warn' : 'res'}">${esc(msg.t)}</p>` : ''}${body}
     ${isEmpty(S) ? '' : '<button class="btn opt" data-auth="new">Начать новую игру<small>текущая партия будет стёрта</small></button>'}
     <button class="btn opt" data-auth="close">Закрыть</button></div></div>`;
-  ($('#ov [data-auth="google"]') || $('#em') || $('#ov [data-auth="close"]')).focus();
+  ((emVal && $('#pw')) || $('#em') || $('#ov [data-auth="close"]')).focus();
 }
 
 async function authAct(a) {
@@ -843,6 +848,33 @@ async function authAct(a) {
     const {error} = await sb.auth.signInWithOAuth({provider:'google', options:{redirectTo:here()}});
     if (error) acctModal({t:'Google-вход не сработал: ' + error.message, bad:true});
     return;
+  }
+  if (a === 'toreg' || a === 'tologin') return acctModal(null, a === 'toreg' ? 'reg' : 'login');
+  if (a === 'pass' || a === 'signup') {
+    const reg = a === 'signup', mode = reg ? 'reg' : 'login';
+    const em = ($('#em').value || '').trim(), pw = $('#pw').value || '';
+    if (!/^\S+@\S+\.\S+$/.test(em)) return acctModal({t:'Похоже, в адресе почты опечатка.', bad:true}, mode);
+    if (pw.length < 6) return acctModal({t: reg ? 'Пароль должен быть не короче 6 символов.' : 'Введите пароль. Нет пароля? Нажмите «Прислать ссылку на почту».', bad:true}, mode);
+    if (!pendingConsent()) return acctModal({t:'Чтобы войти, примите политику конфиденциальности.', bad:true}, mode);
+    flush();
+    if (!reg) {
+      const {error} = await sb.auth.signInWithPassword({email:em, password:pw});
+      if (error) return acctModal({t: /invalid/i.test(error.message) ? 'Почта или пароль не подходят. Если раньше вы входили по ссылке, пароля у вас ещё нет: нажмите «Прислать ссылку на почту», а пароль задайте потом в меню аккаунта.' : /confirm/i.test(error.message) ? 'Почта ещё не подтверждена: откройте письмо, которое мы прислали при регистрации.' : 'Войти не получилось: ' + error.message, bad:true}, mode);
+      closeModal(); render(); toast('Вы вошли как ' + em + '.'); return;
+    }
+    const {data, error} = await sb.auth.signUp({email:em, password:pw, options:{emailRedirectTo:here()}});
+    if (error) return acctModal({t: /already/i.test(error.message) ? 'Эта почта уже зарегистрирована. Войдите паролем или получите ссылку на почту.' : /password/i.test(error.message) ? 'Пароль слишком простой, придумайте посложнее.' : 'Зарегистрироваться не получилось: ' + error.message, bad:true}, mode);
+    if (data.user && data.user.identities && !data.user.identities.length) return acctModal({t:'Эта почта уже зарегистрирована. Войдите паролем или получите ссылку на почту.', bad:true}, 'login');
+    if (data.session) { closeModal(); render(); toast('Добро пожаловать, ' + em + '!'); return; }
+    sentModal(em, true);
+    return;
+  }
+  if (a === 'setpw') {
+    const pw = $('#npw').value || '';
+    if (pw.length < 6) return acctModal({t:'Пароль должен быть не короче 6 символов.', bad:true});
+    const {error} = await sb.auth.updateUser({password:pw});
+    if (error) return acctModal({t: /different/i.test(error.message) ? 'Это ваш текущий пароль, он уже работает.' : 'Пароль не сохранился: ' + error.message, bad:true});
+    return acctModal({t:'Пароль сохранён. Теперь можно входить по почте и паролю.'});
   }
   if (a === 'mail') {
     const em = ($('#em').value || '').trim();
@@ -926,6 +958,11 @@ document.addEventListener('click', e => {
   else if (d.restart) { S = fresh(); render(); flush(); }
 });
 document.addEventListener('input', e => { if (e.target.id === 'em') emVal = e.target.value; });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || !['em', 'pw', 'npw'].includes(e.target.id)) return;
+  const b = $(e.target.id === 'npw' ? '#ov [data-auth="setpw"]' : '#ov .main[data-auth]');
+  if (b) { e.preventDefault(); b.click(); }
+});
 document.addEventListener('change', e => {
   if (e.target.id === 'cpriv') cPriv = e.target.checked;
   if (e.target.id === 'cmkt') cMkt = e.target.checked;
