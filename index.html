@@ -115,11 +115,52 @@ button,select,input{font:inherit;font-size:16px}
 @media(max-width:600px){.hand{grid-template-columns:minmax(0,1fr);gap:8px}.crd{min-height:0}
 .acts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.acts .btn{padding:8px 10px}}
 @media(prefers-reduced-motion:reduce){.crd:hover{transform:none}}
+/* Заставка: акварельный кабинет с параллаксом */
+.sp{position:fixed;inset:0;overflow:hidden;z-index:8;background:#f3e6ea;color:#3f1838;transition:opacity .45s}
+.sp.out{opacity:0;pointer-events:none}
+.sp-l{position:absolute;will-change:transform;pointer-events:none}
+.sp-far{inset:-4%;background:url(img/room.webp) center 62%/cover no-repeat;transition:scale 1.6s cubic-bezier(.2,.7,.2,1)}
+.sp-veil{position:absolute;left:50%;top:-8vh;width:min(1100px,120vw);height:min(70vh,640px);translate:-50% 0;background:radial-gradient(closest-side,rgba(255,248,240,.92),rgba(255,248,240,.75) 55%,rgba(255,248,240,0))}
+.sp-t{left:0;right:0;top:clamp(28px,8vh,96px);text-align:center;padding:0 6vw}
+.sp-h{font:700 clamp(2rem,min(6.4vw,10vh),5.6rem)/1.02 Unbounded,system-ui,sans-serif;margin:0 auto;letter-spacing:-.02em;text-wrap:balance;max-width:14ch}
+.sp-sub{font-size:clamp(15px,min(1.5vw,2.4vh),18px);color:#5e3d55;margin:clamp(8px,1.6vh,16px) auto 0;max-width:32em;text-wrap:balance;font-weight:500}
+.sp-btns{pointer-events:auto;display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(440px,100%);margin:clamp(12px,2.4vh,22px) auto 0}
+.sp-b{font:600 17px Rubik,system-ui,sans-serif;min-height:48px;padding:0 18px;border:0;border-radius:999px;background:#e2a52b;color:#2a1424;cursor:pointer;box-shadow:0 6px 0 #b07c14,0 14px 30px rgba(40,10,30,.3);transition:translate .15s,box-shadow .15s}
+.sp-b:hover{translate:0 -2px}.sp-b:active{translate:0 4px;box-shadow:0 2px 0 #b07c14}
+.sp-b:focus-visible{outline:3px solid #3f1838;outline-offset:4px}
+.sp-b.alt{background:#fff8f0;box-shadow:0 6px 0 #c9b2bc,0 14px 30px rgba(40,10,30,.25)}.sp-b.alt:active{box-shadow:0 2px 0 #c9b2bc}
+.sp-b.wide{grid-column:1/-1;background:#5a2a52;color:#fff;box-shadow:0 6px 0 #3a1634,0 14px 30px rgba(40,10,30,.3)}.sp-b.wide:active{box-shadow:0 2px 0 #3a1634}
+.sp-f img{display:block;width:100%;height:auto;filter:drop-shadow(0 18px 16px rgba(50,20,40,.28))}
+.sp-f{transition:translate 1.4s cubic-bezier(.2,.7,.2,1)}
+.sp-client{left:50%;bottom:-2vh;width:min(21vw,34vh);margin-left:calc(min(21vw,34vh) * -.1)}
+.sp-ficus{left:-2vw;bottom:-6vh;width:min(26vw,50vh)}
+.sp-lamp{right:1vw;bottom:-3vh;width:min(11vw,22vh)}
+.sp-glow{right:-14vw;top:-4vh;width:min(60vw,90vh);aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,rgba(255,200,90,.35),rgba(255,190,80,0));mix-blend-mode:soft-light}
+.sp.intro .sp-ficus{translate:-45% 8%}.sp.intro .sp-lamp{translate:60% 8%}.sp.intro .sp-client{translate:0 25%}.sp.intro .sp-far{scale:1.08}
+@media(max-width:600px){.sp-b{font-size:15px;padding:0 10px;white-space:nowrap}.sp-btns{gap:10px}.sp-client{width:52vw;margin-left:-14vw;bottom:4vh}.sp-ficus{width:46vw;left:-14vw}.sp-lamp{width:20vw;right:-4vw}.sp-far{background-position:58% 60%}}
+@media(prefers-reduced-motion:reduce){.sp-f,.sp-far,.sp{transition:none}}
 </style>
 </head>
 <body>
 <div id="app"><div class="wrap"><h1>Симулятор психолога</h1><p>Сатирическая браузерная игра о профессии психолога. Выучитесь в вузе или на курсах, выберите направление (психоанализ, гештальт, КПТ, юнгианский анализ, гипноз и другие), принимайте клиентов и подбирайте техники, следите за усталостью, тревогой и выгоранием, не забывайте о личной жизни. Играть бесплатно, прогресс сохраняется автоматически.</p><p>Загрузка…</p></div></div>
 <div id="ov"></div>
+<div class="sp intro" id="sp" hidden>
+  <div class="sp-l sp-far" data-k="10"></div>
+  <div class="sp-l" data-k="14" style="inset:0"><div class="sp-veil"></div></div>
+  <div class="sp-l sp-t" data-k="16">
+    <div class="sp-h">Симулятор психолога</div>
+    <p class="sp-sub">Сатирическая игра о частной практике, дипломах выходного дня и клиентах, которые «просто хотят поговорить».</p>
+    <div class="sp-btns">
+      <button type="button" class="sp-b" data-sp="reg">Стать психологом</button>
+      <button type="button" class="sp-b alt" data-sp="login">Продолжить</button>
+      <button type="button" class="sp-b wide" data-sp="guest">Начать приём без формальностей</button>
+    </div>
+  </div>
+  <div class="sp-l sp-f sp-client" data-k="32"><img src="img/client.webp" alt=""></div>
+  <div class="sp-l sp-glow" data-k="40"></div>
+  <div class="sp-l sp-f sp-ficus" data-k="62"><img src="img/ficus.webp" alt=""></div>
+  <div class="sp-l sp-f sp-lamp" data-k="72"><img src="img/lamp.webp" alt=""></div>
+</div>
 <script src="config.js"></script>
 <script>
 {
@@ -738,7 +779,7 @@ async function ensureProfile() {
   return true;
 }
 
-function acctModal(msg) {
+function acctModal(msg, mode) {
   let body;
   if (!hasCfg()) body = `<p>Прогресс сохраняется автоматически в этом браузере. Вход и облачные сохранения скоро появятся.</p>`;
   else if (!sb) body = `<p>Сервис входа не загрузился. Играть можно, прогресс сохранится в этом браузере.</p>`;
@@ -747,12 +788,12 @@ function acctModal(msg) {
     ${profile ? `<label class="chk"><input type="checkbox" id="mkt" ${profile.marketing_consent ? 'checked' : ''}><span>Получать письма о новых книгах, курсах и супервизиях автора игры</span></label>` : ''}
     <p class="note"><a href="privacy.html" target="_blank">Политика конфиденциальности</a> · удалить аккаунт и данные: напишите на адрес из политики.</p>
     <button class="btn opt" data-auth="out">Выйти<small>прогресс останется в облаке</small></button>`;
-  else body = `<p>Войдите, чтобы прогресс хранился в облаке и не терялся при смене устройства. Без входа игра тоже работает.</p>
+  else body = `<p>${mode === 'reg' ? 'Зарегистрируйтесь по почте: пришлём ссылку, по ней вы попадёте в игру, а прогресс будет храниться в облаке и не потеряется при смене устройства.' : mode === 'login' ? 'Введите почту, с которой играли раньше: пришлём ссылку для входа, и партия загрузится из облака.' : 'Войдите, чтобы прогресс хранился в облаке и не терялся при смене устройства. Без входа игра тоже работает.'}</p>
     ${consentBoxes()}
     ${CFG.google ? '<button class="btn opt main" data-auth="google">Войти через Google</button>' : ''}
     <div class="fld"><label for="em">${CFG.google ? 'Или по почте' : 'По почте'}: пришлём ссылку для входа</label><input id="em" type="email" autocomplete="email" placeholder="you@example.com" value="${esc(emVal)}"></div>
     <button class="btn opt ${CFG.google ? '' : 'main'}" data-auth="mail">Прислать ссылку</button>`;
-  $('#ov').innerHTML = `<div class="ov" data-acct role="dialog" aria-modal="true" aria-label="Аккаунт"><div class="mod"><h2>${user ? 'Аккаунт' : hasCfg() ? 'Вход' : 'Меню'}</h2>
+  $('#ov').innerHTML = `<div class="ov" data-acct role="dialog" aria-modal="true" aria-label="Аккаунт"><div class="mod"><h2>${user ? 'Аккаунт' : !hasCfg() ? 'Меню' : mode === 'reg' ? 'Стать психологом' : 'Вход'}</h2>
     ${msg ? `<p class="${msg.bad ? 'warn' : 'res'}">${esc(msg.t)}</p>` : ''}${body}
     ${isEmpty(S) ? '' : '<button class="btn opt" data-auth="new">Начать новую игру<small>текущая партия будет стёрта</small></button>'}
     <button class="btn opt" data-auth="close">Закрыть</button></div></div>`;
@@ -871,8 +912,50 @@ document.addEventListener('change', e => {
   if (e.target.id === 'sd') studyModal(e.target.value);
 });
 
+function splash() {
+  const el = $('#sp'), q = new URLSearchParams(location.search);
+  if (/access_token|error_description/.test(location.hash) || q.has('code')) return;
+  el.hidden = false;
+  const layers = [...el.querySelectorAll('[data-k]')].map(l => ({l, k: +l.dataset.k}));
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let tx = 0, ty = 0, x = 0, y = 0, last = 0, raf = 0;
+  const aim = (nx, ny) => { tx = Math.max(-1, Math.min(1, nx)); ty = Math.max(-1, Math.min(1, ny)); last = performance.now(); };
+  const pm = e => aim(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1);
+  const or = e => { if (e.gamma != null) aim(e.gamma / 25, (e.beta - 45) / 25); };
+  addEventListener('pointermove', pm); addEventListener('deviceorientation', or);
+  const tick = t => {
+    if (t - last > 2500) { tx = Math.sin(t / 2600) * .5; ty = Math.sin(t / 3700) * .3; }
+    x += (tx - x) * .06; y += (ty - y) * .06;
+    for (const {l, k} of layers) l.style.transform = `translate3d(${(-x * k).toFixed(2)}px,${(-y * k * .5).toFixed(2)}px,0)`;
+    raf = requestAnimationFrame(tick);
+  };
+  if (!still) raf = requestAnimationFrame(tick);
+  const imgs = [...el.querySelectorAll('img')];
+  Promise.all(imgs.map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })))
+    .then(() => requestAnimationFrame(() => el.classList.remove('intro')));
+  const close = () => {
+    el.classList.add('out'); cancelAnimationFrame(raf);
+    removeEventListener('pointermove', pm); removeEventListener('deviceorientation', or);
+    setTimeout(() => el.remove(), 500);
+  };
+  el.addEventListener('click', e => {
+    const b = e.target.closest('[data-sp]'); if (!b) return;
+    const a = b.dataset.sp;
+    close();
+    if (a === 'guest') return;
+    let n = 0;
+    const open = () => {
+      if (hasCfg() && !sb && n++ < 20) return setTimeout(open, 200);
+      if (a === 'login' && user) return;
+      acctModal(null, a);
+    };
+    open();
+  });
+  el.querySelector('[data-sp]').focus({preventScroll: true});
+}
+
 { const o = readLocal(); S = o && !isEmpty(o.s) ? restore(o.s) : fresh(); }
-render(); initCloud();
+render(); initCloud(); splash();
 }
 </script>
 </body>
