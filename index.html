@@ -109,6 +109,18 @@ button,select,input{font:inherit;font-size:16px}
 @media(min-width:861px){.top .ava{display:none}}
 .tag{display:inline-block;padding:2px 10px;border-radius:20px;background:var(--line);font-size:13px;margin:2px}
 .help{border:2px solid var(--teal);border-radius:12px;padding:14px;margin-top:14px}
+/* Продукты автора */
+.promos{display:grid;gap:10px;margin:14px 0}
+.promo{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:12px;background:var(--card);color:var(--ink);text-decoration:none;font-size:14px;margin-top:10px}
+.promos .promo{margin-top:0}
+.promo:hover{border-color:var(--plum)}.promo:focus-visible{outline:3px solid var(--mus);outline-offset:2px}
+.promo img{width:60px;height:90px;object-fit:cover;border-radius:4px;flex:none;background:var(--line)}
+.promo>span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.promo small{color:var(--mut);font-size:12px}.promo b{font-size:15px}.promo em{font-style:normal;color:var(--plum);font-weight:600;margin-top:4px}
+.promo.bk{border-left-color:var(--mus)}
+.tip{border:1px solid var(--line);border-left:4px solid var(--plum);border-radius:12px;padding:12px 14px;margin-top:12px;background:var(--card)}.tip p{margin:6px 0 0}
+.pzl{color:#fff;font-size:14px;padding:4px 12px;border:1px solid rgba(255,255,255,.4);border-radius:20px;text-decoration:none}.pzl:hover{background:rgba(255,255,255,.15)}
+@media(max-width:860px){.pzl{display:none}}
 .note{font-size:13px;color:var(--mut)}
 .chk{display:flex;gap:10px;align-items:flex-start;margin:10px 0;font-size:14px;cursor:pointer}.chk input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--plum)}.chk em{font-style:normal;color:var(--mut)}
 .mod a{color:var(--plum)}
@@ -358,7 +370,7 @@ function draw() {
   const app = $('#app');
   if (S.stage === 'create') { app.innerHTML = createView(); return; }
   if (S.stage === 'end') { app.innerHTML = endView(); return; }
-  app.innerHTML = `<div class="top"><b>Симулятор психолога</b><span class="ava" title="${MOODS[mood()]}">${heroImg(undefined, 40)}</span><span class="who">${esc(S.name)}, ${DIRS[S.dir].n}</span><span>Месяц ${S.month} из ${MAXM}</span><span>${rub(S.money)}</span>${miniView()}</div>
+  app.innerHTML = `<div class="top"><b>Симулятор психолога</b><span class="ava" title="${MOODS[mood()]}">${heroImg(undefined, 40)}</span><span class="who">${esc(S.name)}, ${DIRS[S.dir].n}</span><span>Месяц ${S.month} из ${MAXM}</span><span>${rub(S.money)}</span><a class="pzl" href="${LINKS.pz.u}" target="_blank" rel="noopener">Полезности ↗</a>${miniView()}</div>
   <div class="wrap"><div class="grid">${sideBox()}<main>${S.view ? sessionView() : planView()}</main></div></div>`;
 }
 
@@ -378,7 +390,8 @@ function sideView() {
   <h3>Тёмные стороны</h3>${NEG.map(k => bar(k, 'neg')).join('')}
   <h3>Мир вокруг</h3>${RES.map(k => bar(k, 'rs')).join('')}
   <p class="note">Направления: ${Object.keys(S.lv).map(d => `<span class="tag">${DIRS[d].n}, ур. ${S.lv[d]}</span>`).join(' ')}</p>
-  <p class="note">${S.married ? g('Замужем', 'Женат') : S.partner ? 'В отношениях' : 'Одиночество'}${S.book ? ' · пишет книгу' : ''}${S.complaints ? ' · жалоб: ' + S.complaints : ''}</p>`;
+  <p class="note">${S.married ? g('Замужем', 'Женат') : S.partner ? 'В отношениях' : 'Одиночество'}${S.book ? ' · пишет книгу' : ''}${S.complaints ? ' · жалоб: ' + S.complaints : ''}</p>
+  ${linkCard('pz')}`;
 }
 
 function slotsView() { return `<span class="slots" aria-label="Слотов: ${S.slots}">${Array.from({length:SLOTS}, (_, i) => `<i class="${i < S.slots ? '' : 'u'}"></i>`).join('')}</span>`; }
@@ -444,18 +457,18 @@ function play(id) {
     fx.push(`Проблема −${dp}, Доверие +8`, ch({exp:3, conf:2, emp:card.t === 'warm' ? 1 : 0}));
     if (card.d !== 'base') { S.xp[card.d] = (S.xp[card.d] || 0) + 1; if (S.xp[card.d] % 5 === 0) { S.lv[card.d]++; fx.push(`уровень «${DIRS[card.d].n}» вырос до ${S.lv[card.d]}`); } }
   } else if ((st.anger > 70 || st.cyn > 70) && roll > 90) {
-    cl.tr = clamp(cl.tr - 24); S.complaints++;
+    cl.tr = clamp(cl.tr - 24); S.complaints++; tipCue('compl');
     v.good = false; v.title = 'Срыв!'; v.cline = 'Вы сейчас на меня накричали?! Я буду жаловаться.';
     fx.push('Доверие −24', ch({eth:-5, anger:-10, anx:6}), `жалоба в ассоциацию (всего ${S.complaints})`);
   } else {
-    cl.tr = clamp(cl.tr - 12);
+    cl.tr = clamp(cl.tr - 12); tipCue(cl.t.hard ? 'hard' : 'fail');
     v.good = false; v.title = `Не вышло (бросок ${roll} при шансе ${c}%)`; v.cline = pick(cl.t.no);
     fx.push('Доверие −12', ch(Math.random() < .5 ? {anx:3, conf:-1} : {anger:3, conf:-1}));
   }
   const hard = cl.t.hard ? 2 : 1;
   fx.push(ch({money:pay, fat:Math.round(6 * ageMul() * hard), cyn:cl.t.hard ? 2 : 0}));
   if (cl.pr <= 0) { v.extra = `${cl.t.n} завершает терапию. Отзыв: «Лучший психолог в городе!» ` + ch({rep:6, cyn:-3, emp:2, money:PRICES[S.price] * 2}); cl.gone = 1; }
-  else if (cl.tr <= 0) { v.extra = `${cl.t.n} уходит и оставляет отзыв: «Деньги на ветер». ` + ch({rep:-5, fear:5}); cl.gone = 1; }
+  else if (cl.tr <= 0) { v.extra = `${cl.t.n} уходит и оставляет отзыв: «Деньги на ветер». ` + ch({rep:-5, fear:5}); cl.gone = 1; ADS().q = 'lost'; }
   v.fx = fx.filter(Boolean).join('; ') + '.';
   render();
 }
@@ -466,7 +479,7 @@ function act(id) {
   S.slots -= a.s; S.money -= a.c;
   let t = '', r = '';
   if (id === 'rest') { t = 'Отдых'; r = 'Вы весь день не отвечали на сообщения. Это было прекрасно. ' + ch({fat:-25, anx:-5}); }
-  if (id === 'sup') { t = 'Супервизия'; r = 'Супервизор мягко заметил, что вы «немного всемогущий». ' + ch({cyn:-8, conf:-10, refl:4, anger:-4}); }
+  if (id === 'sup') { t = 'Супервизия'; r = 'Супервизор мягко заметил, что вы «немного всемогущий». ' + ch({cyn:-8, conf:-10, refl:4, anger:-4}) + `</p><p class="note"><a href="${LINKS.sup.u}" target="_blank" rel="noopener">Настоящая супервизия по КПТ — в Telegram ↗</a>`; }
   if (id === 'ther') { t = 'Личная терапия'; r = 'Ваш терапевт спросил, что вы чувствуете. Вы впервые не стали отвечать по учебнику. ' + ch({anx:-10, burn:-6, refl:3, fear:-4, lone:-3}); }
   if (id === 'smm') { t = 'Соцсети'; r = pick(['Пост «5 признаков, что ваш кот — нарцисс» набрал тысячу лайков.', 'Вы сняли рилс про границы. Его посмотрела мама и обиделась.']) + ' ' + ch({fame:4, conf:3, anx:2}); }
   if (id === 'lect') { t = 'Лекция'; r = rnd(100) < 30 + st.char / 2 ? 'Зал смеялся в нужных местах и записывал. ' + ch({fame:5, rep:3, char:2}) : 'Проектор не включился, вы забыли слайды и полчаса рассказывали про своё детство. ' + ch({anx:8, fame:1}); }
@@ -556,7 +569,7 @@ function studyModal(d) {
   d = d || S.dir;
   modal('Учёба', `<p>Курс по любому направлению. Новое направление появится в колоде, уже знакомое прокачается.</p>
     <div class="fld"><label for="sd">Направление</label><select id="sd" data-sd="1">${Object.keys(DIRS).map(k => `<option value="${k}" ${k === d ? 'selected' : ''}>${DIRS[k].n}${k in S.lv ? ', ур. ' + S.lv[k] : ''}</option>`).join('')}</select></div>
-    ${progList(d, S.slots, u => u + ' ' + (u === 1 ? 'слот' : 'слота'))}`, [{l:'Передумать', f:render}]);
+    ${progList(d, S.slots, u => u + ' ' + (u === 1 ? 'слот' : 'слота'))}${studyPromo(d)}`, [{l:'Передумать', f:render}]);
 }
 
 const EVENTS = [
@@ -580,6 +593,7 @@ function endMonth() {
   S.clients = S.clients.filter(c => !c.gone);
   L.push(`Аренда и жизнь: ${rub(-(f.rent + LIFE))}.`); S.money -= f.rent + LIFE;
   if (S.money < 0) { S.debt++; L.push(`Вы в минусе уже ${S.debt} мес. ` + ch({anx:8})); } else S.debt = 0;
+  if (st.burn > 60) ADS().q = 'burn'; else if (st.cyn > 60) ADS().q = ADS().q || 'cyn'; else if (st.anx > 70) tipCue('anx');
   if (st.fat > 70) L.push('Хроническая усталость: ' + ch({burn:6}));
   else if (st.fat < 30) ch({burn:-2});
   if (!S.home) L.push('Без личной жизни: ' + ch({lone:6, close:S.partner ? -5 : 0}));
@@ -593,7 +607,7 @@ function endMonth() {
   S.ad = 0;
   S.queue = Array.from({length:Math.max(0, Math.min(4, n))}, newClient);
   L.push(`Новых заявок: ${S.queue.length}.`);
-  modal(`Итоги месяца ${S.month}`, `<ul>${L.map(x => `<li>${x}</li>`).join('')}</ul>`, [{l:'Дальше', f:monthEvent}]);
+  modal(`Итоги месяца ${S.month}`, `<ul>${L.map(x => `<li>${x}</li>`).join('')}</ul>${monthPromo()}`, [{l:'Дальше', f:monthEvent}]);
 }
 
 function monthEvent() {
@@ -658,7 +672,103 @@ function endView() {
   <div class="wrap"><div class="hero"><div><p class="note">Финал</p><h1>${t}</h1><p>${e.x()}</p>${epi ? `<p>${epi}</p>` : ''}
   ${e.help ? `<div class="help"><b>Психологам тоже нужна помощь, и просить о ней — нормально.</b><p>Если вам сейчас тяжело, поговорите с близкими или позвоните на линию поддержки. Экстренная помощь: 112. Телефоны доверия разных стран: <a href="https://findahelpline.com">findahelpline.com</a>.</p></div>` : ''}
   <p class="note">Деньги: ${rub(S.money)} · Репутация ${st.rep} · Известность ${st.fame} · Опыт ${st.exp} · Выгорание ${st.burn}</p>
+  ${endPromo(S.end)}
   <button class="btn main" data-restart="1">Играть заново</button></div>${S.end === 'silence' ? `<div class="scene">${scene(null)}</div>` : `<div class="port">${heroImg(S.end === 'patient' ? 'tired' : 'joy')}</div>`}</div></div>`;
+}
+
+// ---------- Свои продукты автора: «Полезности», супервизии, консультации, книги ----------
+// Правила: «Полезности» — примерно половина показов; в итоге месяца реклама не чаще раза в 3 месяца;
+// на экране «Тишина» — только помощь, без книг. Обложки грузятся с ЛитРес по номеру книги.
+const LINKS = {
+  pz:{u:'https://t.me/mnogopolzipsy', n:'Полезности для психолога', d:'Telegram-канал: шаблоны, чек-листы, техники и разборы. Бесплатно.'},
+  sup:{u:'https://t.me/CBTSupervision', n:'Супервизии по КПТ', d:'Настоящая супервизия: разберём ваш трудный случай.'},
+  cons:{u:'https://andreycbt.ru', n:'Консультации психолога', d:'Если тяжело вам самим. Сайт andreycbt.ru или напрямую в Telegram @psypomog.', u2:'https://t.me/psypomog'}
+};
+const LR = 'https://www.litres.ru/book/';
+// k — повод: имя клиента, направление (d:…), шкала героя (s:…), финал (e:…), study — подходит для «Учёбы»
+const BOOKS = [
+  {id:74573033, u:'andrey-petrushin-33612397/perestan-sebia-nakruchivat-kognitivno-povedencheskaia-ter-74573033/', n:'Перестань себя накручивать', d:'КПТ тревоги и стресса', k:['Марина','s:anx','e:patient']},
+  {id:72985562, u:'andrey-petrushin-336/perestan-sebya-nakruchivat-praktikum-kpt-protiv-stres-72985562/', n:'Перестань себя накручивать: практикум', d:'КПТ против стресса и тревоги', k:['Марина','d:cbt','study']},
+  {id:73245936, u:'andrey-petrushin-336/kognitivno-povedencheskaya-terapiya-depressii-poshago-73245936/', n:'КПТ депрессии', d:'Пошаговое руководство к действию', k:['Ольга','d:cbt','study']},
+  {id:74641184, u:'andrey-petrushin-33612397/paradoksy-motivatsii-pochemu-my-otkladyvaem-to-chto-vazhn-74641184/', n:'Парадоксы мотивации', d:'Почему мы откладываем то, что важно', k:['Ольга','Пётр','e:quit']},
+  {id:74613063, u:'andrey-petrushin-33612397/uvol-svoego-kritika-kognitivno-povedencheskaia-terapiia-s-74613063/', n:'Уволь своего критика', d:'КПТ самооценки', k:['Кристина','e:license']},
+  {id:73065148, u:'andrey-petrushin-336/praktikum-po-kognitivno-povedencheskoy-terapii-samooc-73065148/', n:'Практикум по КПТ самооценки', d:'Упражнения на каждый день', k:['Кристина','Светлана','study']},
+  {id:72694699, u:'andrey-petrushin-336/svoboda-byt-soboy-kognitivno-povedencheskaya-terapiya-72694699/', n:'Свобода быть собой', d:'КПТ для преодоления созависимости', k:['Светлана']},
+  {id:72694798, u:'andrey-petrushin-336/vzroslye-otnosheniya-put-k-zdorovoy-separacii-ot-rodi-72694798/', n:'Взрослые отношения', d:'Путь к здоровой сепарации от родителей', k:['Егор']},
+  {id:72750946, u:'andrey-petrushin-33612397/skazki-dlya-detey-samogo-raznogo-vozrasta-72750946/', n:'Сказки для детей самого разного возраста', d:'Терапевтические сказки', k:['Егор','e:retire']},
+  {id:72995552, u:'andrey-petrushin-336/sistemnaya-kognitivno-povedencheskaya-terapiya-semi-i-72995552/', n:'Системная КПТ семьи и отношений', d:'Основные теории и концепции', k:['Пётр','s:close','study']},
+  {id:75014009, u:'andrey-petrushin-33612397/sovremennaia-semeinaia-terapiia-prakticheskoe-rukovodstvo-75014009/', n:'Современная семейная терапия', d:'Практическое руководство для работы с парами и семьями', k:['Пётр','study','e:retire']},
+  {id:74664939, u:'andrey-petrushin-33612397/paradoksy-myshleniia-pochemu-razum-oshibaetsia-iskazhaet-74664939/', n:'Парадоксы мышления', d:'Почему разум ошибается и всё же помогает выживать', k:['Виктор','Аркадий','e:scandal']},
+  {id:74799168, u:'andrey-petrushin-33612397/paradoksy-vospriiatiia-pochemu-my-vidim-to-chego-net-ne-z-74799168/', n:'Парадоксы восприятия', d:'Почему мы видим то, чего нет', k:['Аркадий','d:hyp','d:nlp']},
+  {id:74423364, u:'andrey-petrushin-33612397/paradoksy-pamiati-kak-mozg-sozdaiot-proshloe-pochemu-vosp-74423364/', n:'Парадоксы памяти', d:'Как мозг создаёт прошлое', k:['d:psa','d:jung','d:emdr']},
+  {id:74671988, u:'andrey-petrushin-33612397/paradoksy-emotsii-skrytaia-logika-nashikh-chuvstv-74671988/', n:'Парадоксы эмоций', d:'Скрытая логика наших чувств', k:['d:gest','d:roj','s:anger']},
+  {id:74748973, u:'andrey-petrushin-33612397/paradoksy-vnimaniia-pochemu-vnimanie-nas-podvodit-i-chto-74748973/', n:'Парадоксы внимания', d:'Почему внимание нас подводит и что с этим делать', k:['Кристина','s:fat']},
+  {id:73373627, u:'andrey-petrushin-336/terapiya-prinyatiya-neopredelennosti-sila-gibkogo-uma-73373627/', n:'Терапия принятия неопределённости', d:'Сила гибкого ума', k:['Ирина Аркадьевна','d:exist','e:wise']},
+  {id:73494016, u:'andrey-petrushin-336/chelovek-epohi-neopredelennosti-tom-i-lichnost-v-sovr-73494016/', n:'Человек эпохи неопределённости. Том I', d:'Личность в современном мире', k:['d:exist','e:guru','e:usual']},
+  {id:73727176, u:'andrey-petrushin-336/chelovek-epohi-neopredelennosti-tom-ii-terapiya-priny-73727176/', n:'Человек эпохи неопределённости. Том II', d:'Руководство для психологов', k:['study','e:school','tip']},
+  {id:74408127, u:'raznoe/terapiia-priniatiia-neopredelennosti-tom-iii-tekhniki-rossyp-iu-74408127/', n:'Человек эпохи неопределённости. Том III', d:'Техники россыпью', k:['study','tip']},
+  {id:74043681, u:'andrey-petrushin-33612397/kpt-v-kartinkah-74043681/', n:'КПТ в картинках', d:'Самое простое введение в КПТ', k:['d:cbt','hero','e:usual']},
+  {id:73199492, u:'andrey-petrushin-336/kogda-odnogo-raza-malo-praktikum-po-kpt-obsessivno-ko-73199492/', n:'Когда одного раза мало', d:'Практикум по КПТ ОКР', k:['d:cbt','d:schema']},
+  {id:73154283, u:'andrey-petrushin-336/praktikum-po-kpt-dlya-izmeneniya-pischevogo-povedeniy-73154283/', n:'Практикум по КПТ пищевого поведения', d:'Как изменить отношения с едой', k:['d:cbt']},
+  {id:72713008, u:'andrey-petrushin-336/son-bez-usiliy-praktikum-kognitivno-povedencheskoy-te-72713008/', n:'Сон без усилий', d:'Практикум КПТ бессонницы', k:['s:fat','s:burn','e:patient']}
+];
+const ADS = () => S.ads || (S.ads = {m:0, n:0, tip:0, tips:0, last:0, q:null});
+// Книги под повод; если подходящих нет — любая. Недавно показанную не повторяем.
+function booksFor(keys, n) {
+  const a = ADS(), m = BOOKS.filter(b => b.id !== a.last && b.k.some(k => keys.includes(k)));
+  const pool = (m.length ? m : BOOKS.filter(b => b.id !== a.last)).slice().sort(() => Math.random() - .5);
+  const r = pool.slice(0, n || 1); if (r[0]) a.last = r[0].id; return r;
+}
+function bookCard(b) {
+  return `<a class="promo bk" href="${LR + b.u}" target="_blank" rel="noopener"><img src="https://cdn.litres.ru/pub/c/cover_200/${b.id}.jpg" width="60" height="90" alt="" loading="lazy" onerror="this.remove()"><span><small>Книга автора игры</small><b>${b.n}</b><span>${b.d}</span><em>Читать на ЛитРес ↗</em></span></a>`;
+}
+function linkCard(k, lead) {
+  const L = LINKS[k];
+  return `<a class="promo ${k}" href="${L.u}" target="_blank" rel="noopener"><span><small>${lead || 'От автора игры'}</small><b>${L.n}</b><span>${L.d}</span><em>Открыть ↗</em></span></a>`;
+}
+function stateKeys() {
+  const st = S.st, k = [];
+  for (const c of S.clients || []) k.push(c.t.n);
+  if (S.dir) k.push('d:' + S.dir);
+  for (const s of ['anx', 'burn', 'fat', 'anger']) if (st[s] > 60) k.push('s:' + s);
+  if (S.partner && st.close < 40) k.push('s:close');
+  return k;
+}
+// Повод для совета супервизора (запоминаем, показываем в итоге месяца)
+function tipCue(id) { const a = ADS(); if (!a.q) a.q = id; }
+const TIPS = {
+  lost:'Клиент ушёл — это не всегда про вас. Вспомните сессию, где доверие просело: чаще всего ломается не техника, а темп.',
+  fail:'Техника не сработала? Это данные, а не приговор. Спросите клиента, что было не так, — так доверие растёт даже после промаха.',
+  burn:'Выгорание не лечится ещё одним клиентом. Отдых и личная терапия в расписании — тоже работа психолога.',
+  cyn:'Цинизм — ранний признак усталости, а не мудрости. Если клиенты начали раздражать, пора на супервизию.',
+  anx:'Тревога терапевта заразна: клиент её чувствует. Замедлитесь и вернитесь к структуре сессии.',
+  hard:'Трудный клиент проверяет границы. Договоритесь о правилах заранее и не спасайте его в одиночку.',
+  compl:'Жалоба — повод для супервизии, а не для обороны. Разберите случай с коллегой, пока он свежий.'
+};
+function tipHtml(id) {
+  const a = ADS(); a.tips++;
+  const link = a.tips % 3 === 0 ? `<a href="${LINKS.sup.u}" target="_blank" rel="noopener">Разобрать свой случай на настоящей супервизии ↗</a>`
+    : a.tips % 3 === 1 ? `<a href="${LINKS.pz.u}" target="_blank" rel="noopener">Шаблоны и чек-листы для таких случаев — в «Полезностях для психолога» ↗</a>`
+    : (b => `<a href="${LR + b.u}" target="_blank" rel="noopener">Подробнее — в книге «${b.n}» ↗</a>`)(booksFor(['tip', 'study'].concat(stateKeys()))[0]);
+  return `<div class="tip"><b>Совет супервизора</b><p>${TIPS[id]}</p><p class="note">${link}</p></div>`;
+}
+// Блок в итогах месяца: не чаще раза в 3 месяца; повод для совета важнее; иначе «Полезности» через раз с книгой
+function monthPromo() {
+  const a = ADS();
+  if (S.month - a.m < 3) return '';
+  a.m = S.month;
+  if (a.q) { const id = a.q; a.q = null; return tipHtml(id); }
+  a.n++;
+  return a.n % 2 ? linkCard('pz', 'Пока клиенты думают') : bookCard(booksFor(stateKeys())[0]);
+}
+function studyPromo(d) {
+  return `<div class="promos">${linkCard('pz', 'Бесплатно по вашему направлению')}${booksFor(['d:' + d, 'study'], 2).map(bookCard).join('')}</div>`;
+}
+function endBook(id) { const a = ADS(); if (!a.eb) a.eb = booksFor(['e:' + id])[0].id; return BOOKS.find(b => b.id === a.eb) || BOOKS[0]; }
+function endPromo(id) {
+  if (id === 'silence') return '';
+  const cons = id === 'patient' ? linkCard('cons', 'Если узнали себя') : '';
+  return `<div class="promos">${cons}${linkCard('pz', 'Чтобы в жизни вышло лучше, чем в игре')}${bookCard(endBook(id))}${id === 'guru' || id === 'school' || id === 'wise' ? linkCard('sup') : ''}</div>`;
 }
 
 function createView() {
@@ -668,7 +778,7 @@ function createView() {
     <div class="fld"><span>Пол</span><div class="seg"><button class="btn ${S.sex === 'f' ? 'on' : ''}" data-sex="f">Женщина</button><button class="btn ${S.sex === 'm' ? 'on' : ''}" data-sex="m">Мужчина</button></div></div>
     <div class="fld"><span>Возраст</span><div class="seg"><button class="btn ${S.age === 'young' ? 'on' : ''}" data-age="young">23–29<small>устаёт меньше, доверяют меньше</small></button><button class="btn ${S.age === 'mid' ? 'on' : ''}" data-age="mid">30–44<small>сбалансированный старт</small></button><button class="btn ${S.age === 'old' ? 'on' : ''}" data-age="old">45+<small>доверяют больше, устаёт быстрее</small></button></div></div>
     <div class="fld"><span>Внешность</span><div class="faces">${FACES[S.sex][S.age].map((id, i) => `<button class="face ${id === faceId() ? 'on' : ''}" data-face="${id}" aria-pressed="${id === faceId()}" aria-label="Портрет ${i + 1}"><img src="img/hero/${id}.webp" width="92" height="92" alt=""></button>`).join('')}</div><small class="note">По ходу игры лицо будет меняться: от успехов, тревоги и усталости.</small></div>
-    <button class="btn main" data-next="1">К опроснику</button></div><div class="scene"><img class="hero-img" src="img/hero-${S.sex === 'm' ? 'm' : 'f'}.webp" width="1024" height="680" alt="Психолог в кресле слушает клиента на диване"></div></div></div>`;
+    <button class="btn main" data-next="1">К опроснику</button></div><div><div class="scene"><img class="hero-img" src="img/hero-${S.sex === 'm' ? 'm' : 'f'}.webp" width="1024" height="680" alt="Психолог в кресле слушает клиента на диване"></div><div class="promos">${linkCard('pz')}</div></div></div></div>`;
   if (S.step === 1) { const q = QUIZ[S.qi]; return head + `<div class="panel" style="max-width:640px"><p class="note">Вопрос ${S.qi + 1} из ${QUIZ.length}</p><h2>${q.q}</h2>${q.a.map((a, i) => `<button class="btn opt" data-qa="${i}">${a[0]}</button>`).join('')}</div></div>`; }
   if (S.step === 2) {
     const top = Object.keys(DIRS).sort((a, b) => (S.score[b] || 0) - (S.score[a] || 0)).slice(0, 3);
