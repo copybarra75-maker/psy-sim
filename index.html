@@ -1222,14 +1222,14 @@ const DREPI = {trip:'Каждое лето вы уезжаете к морю и 
   charity:'Ваша бесплатная группа живёт до сих пор: теперь её ведут бывшие участники.',
   office:'В кабинете с видом на парк фикус дорос до потолка.', car:'Машина сама знает дорогу на работу. И к морю.'};
 function epilogue() {
-  const out = [`<b>Ваш метод.</b> ${DIRS[S.dir].p}`];
+  const out = [];
   for (const k of Object.keys(S.dreams || {})) out.push(DREPI[k]);
   if (S.bookDone) out.push('Ваша книга стоит в книжном. Правда, в разделе «Эзотерика», но продаётся.');
   if (S.school) out.push('Выпускники вашей школы спорят, что вы имели в виду. Иногда вы спорите вместе с ними.');
   if (S.mort) out.push('Ипотека почти выплачена. Почти.');
   const wins = (S.stories || []).filter(x => x.e === 'win').length;
   if (wins >= 3) out.push(`Бывшие клиенты присылают открытки на Новый год: в этом году их ${wins + rnd(10)}.`);
-  return `<p>${out.join(' ')}</p>`;
+  return `<p><b>Ваш метод.</b> ${DIRS[S.dir].p}</p>${out.length ? `<p>${out.join(' ')}</p>` : ''}`;
 }
 function endView() {
   const e = ENDS[S.end], st = S.st;
