@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Симулятор психолога — сатирическая браузерная игра о профессии психолога</title>
+<title>Симулятор жизни психолога — юмористическая браузерная игра о профессии психолога</title>
 <meta name="description" content="Бесплатная браузерная игра с юмором: выучитесь на психолога, выберите направление от психоанализа до КПТ, ведите клиентов картами-техниками, зарабатывайте репутацию и постарайтесь не выгореть.">
 <link rel="canonical" href="https://psy-sim.ru/">
 <meta name="robots" content="index, follow">
@@ -12,26 +12,26 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ru_RU">
-<meta property="og:site_name" content="Симулятор психолога">
+<meta property="og:site_name" content="Симулятор жизни психолога">
 <meta property="og:url" content="https://psy-sim.ru/">
-<meta property="og:title" content="Симулятор психолога">
-<meta property="og:description" content="Сатирическая игра о профессии психолога: выучись, открой практику, помоги клиентам и не выгори. Играть бесплатно в браузере.">
+<meta property="og:title" content="Симулятор жизни психолога">
+<meta property="og:description" content="Юмористическая игра о профессии психолога: выучись, открой практику, помоги клиентам и не выгори. Играть бесплатно в браузере.">
 <meta property="og:image" content="https://psy-sim.ru/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Кабинет психолога: клиент на кушетке и психолог в кресле">
+<meta property="og:image:alt" content="Акварельный кабинет психолога: фикус, диван с подушками, кресло и книжный шкаф">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Симулятор психолога">
-<meta name="twitter:description" content="Сатирическая игра о профессии психолога: выучись, открой практику и не выгори.">
+<meta name="twitter:title" content="Симулятор жизни психолога">
+<meta name="twitter:description" content="Юмористическая игра о профессии психолога: выучись, открой практику и не выгори.">
 <meta name="twitter:image" content="https://psy-sim.ru/og-image.png">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"VideoGame","name":"Симулятор психолога","url":"https://psy-sim.ru/","image":"https://psy-sim.ru/og-image.png","description":"Сатирическая браузерная игра о профессии психолога: учёба, выбор направления, сессии с клиентами картами-техниками, репутация и борьба с выгоранием.","inLanguage":"ru","genre":["Симулятор","Сатира"],"gamePlatform":"Веб-браузер","applicationCategory":"Game","operatingSystem":"Любая","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"RUB"}}
+{"@context":"https://schema.org","@type":"VideoGame","name":"Симулятор жизни психолога","url":"https://psy-sim.ru/","image":"https://psy-sim.ru/og-image.png","description":"Юмористическая браузерная игра о профессии психолога: учёба, выбор направления, сессии с клиентами картами-техниками, репутация и борьба с выгоранием.","inLanguage":"ru","genre":["Симулятор","Юмор"],"gamePlatform":"Веб-браузер","applicationCategory":"Game","operatingSystem":"Любая","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"RUB"}}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Rubik:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Rubik:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
 <style>
-/* VOICE: сатирическая, тёплая, немного абсурдная — кабинет психолога глазами иронии
+/* VOICE: юмористическая, тёплая, немного абсурдная — кабинет психолога глазами иронии
    IDEA: карточка клиента и колода техник на столе кабинета
    PICTURE: акварельный кабинет по методу (img/rooms), портреты клиента и героя в углах, реплики в пузырях
    COLOUR and TYPE: сливовый фон кабинета, горчичный акцент, бирюзовый для светлых шкал; Unbounded + Rubik
@@ -154,7 +154,7 @@ button,select,input{font:inherit;font-size:16px}
 .sp{position:fixed;inset:0;overflow:hidden;z-index:8;background:#f3e6ea;color:#3f1838;transition:opacity .45s}
 .sp.out{opacity:0;pointer-events:none}
 .sp-l{position:absolute;will-change:transform;pointer-events:none}
-.sp-far{inset:-4%;background:url(img/room.webp) center 62%/cover no-repeat;transition:scale 1.6s cubic-bezier(.2,.7,.2,1)}
+.sp-far{inset:-4%;background:url(img/room.webp) center 70%/cover no-repeat;transition:scale 1.6s cubic-bezier(.2,.7,.2,1)}
 .sp-veil{position:absolute;left:50%;top:-8vh;width:min(1100px,120vw);height:min(70vh,640px);translate:-50% 0;background:radial-gradient(closest-side,rgba(255,248,240,.92),rgba(255,248,240,.75) 55%,rgba(255,248,240,0))}
 .sp-t{left:0;right:0;top:clamp(28px,8vh,96px);text-align:center;padding:0 6vw}
 .sp-h{font:700 clamp(2rem,min(6.4vw,10vh),5.6rem)/1.02 Unbounded,system-ui,sans-serif;margin:0 auto;letter-spacing:-.02em;text-wrap:balance;max-width:14ch}
@@ -165,36 +165,28 @@ button,select,input{font:inherit;font-size:16px}
 .sp-b:focus-visible{outline:3px solid #3f1838;outline-offset:4px}
 .sp-b.alt{background:#fff8f0;box-shadow:0 6px 0 #c9b2bc,0 14px 30px rgba(40,10,30,.25)}.sp-b.alt:active{box-shadow:0 2px 0 #c9b2bc}
 .sp-b.wide{grid-column:1/-1;background:#5a2a52;color:#fff;box-shadow:0 6px 0 #3a1634,0 14px 30px rgba(40,10,30,.3)}.sp-b.wide:active{box-shadow:0 2px 0 #3a1634}
-.sp-f img{display:block;width:100%;height:auto;filter:drop-shadow(0 18px 16px rgba(50,20,40,.28))}
-.sp-f{transition:translate 1.4s cubic-bezier(.2,.7,.2,1)}
-.sp-client{left:50%;bottom:-2vh;width:min(21vw,34vh);margin-left:calc(min(21vw,34vh) * -.1)}
-.sp-ficus{left:-2vw;bottom:-6vh;width:min(26vw,50vh)}
-.sp-lamp{right:1vw;bottom:-3vh;width:min(11vw,22vh)}
-.sp-glow{right:-14vw;top:-4vh;width:min(60vw,90vh);aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,rgba(255,200,90,.35),rgba(255,190,80,0));mix-blend-mode:soft-light}
-.sp.intro .sp-ficus{translate:-45% 8%}.sp.intro .sp-lamp{translate:60% 8%}.sp.intro .sp-client{translate:0 25%}.sp.intro .sp-far{scale:1.08}
-@media(max-width:600px){.sp-b{font-size:15px;padding:0 10px;white-space:nowrap}.sp-btns{gap:10px}.sp-client{width:52vw;margin-left:-14vw;bottom:4vh}.sp-ficus{width:46vw;left:-14vw}.sp-lamp{width:20vw;right:-4vw}.sp-far{background-position:58% 60%}}
-@media(prefers-reduced-motion:reduce){.sp-f,.sp-far,.sp{transition:none}}
+.sp-glow{right:-6vw;top:8vh;width:min(60vw,90vh);aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,rgba(255,200,90,.35),rgba(255,190,80,0));mix-blend-mode:soft-light}
+.sp.intro .sp-far{scale:1.08}
+@media(max-width:600px){.sp-b{font-size:15px;padding:0 10px;white-space:nowrap}.sp-btns{gap:10px}.sp-far{background-position:30% 70%}}
+@media(prefers-reduced-motion:reduce){.sp-far,.sp{transition:none}}
 </style>
 </head>
 <body>
-<div id="app"><div class="wrap"><h1>Симулятор психолога</h1><p>Сатирическая браузерная игра о профессии психолога. Выучитесь в вузе или на курсах, выберите направление (психоанализ, гештальт, КПТ, юнгианский анализ, гипноз и другие), принимайте клиентов и подбирайте техники, следите за усталостью, тревогой и выгоранием, не забывайте о личной жизни. Играть бесплатно, прогресс сохраняется автоматически.</p><p>Загрузка…</p></div></div>
+<div id="app"><div class="wrap"><h1>Симулятор жизни психолога</h1><p>Юмористическая браузерная игра о профессии психолога. Выучитесь в вузе или на курсах, выберите направление (психоанализ, гештальт, КПТ, юнгианский анализ, гипноз и другие), принимайте клиентов и подбирайте техники, следите за усталостью, тревогой и выгоранием, не забывайте о личной жизни. Играть бесплатно, прогресс сохраняется автоматически.</p><p>Загрузка…</p></div></div>
 <div id="ov"></div>
 <div class="sp intro" id="sp" hidden>
   <div class="sp-l sp-far" data-k="10"></div>
   <div class="sp-l" data-k="14" style="inset:0"><div class="sp-veil"></div></div>
   <div class="sp-l sp-t" data-k="16">
-    <div class="sp-h">Симулятор психолога</div>
-    <p class="sp-sub">Сатирическая игра о частной практике, дипломах выходного дня и клиентах, которые «просто хотят поговорить».</p>
+    <div class="sp-h">Симулятор жизни психолога</div>
+    <p class="sp-sub">Юмористическая игра о частной практике, дипломах выходного дня и клиентах, которые «просто хотят поговорить».</p>
     <div class="sp-btns">
       <button type="button" class="sp-b" data-sp="reg">Стать психологом</button>
       <button type="button" class="sp-b alt" data-sp="login">Продолжить</button>
       <button type="button" class="sp-b wide" data-sp="guest">Начать приём без формальностей</button>
     </div>
   </div>
-  <div class="sp-l sp-f sp-client" data-k="32"><img src="img/client.webp" alt=""></div>
   <div class="sp-l sp-glow" data-k="40"></div>
-  <div class="sp-l sp-f sp-ficus" data-k="62"><img src="img/ficus.webp" alt=""></div>
-  <div class="sp-l sp-f sp-lamp" data-k="72"><img src="img/lamp.webp" alt=""></div>
 </div>
 <script src="config.js"></script>
 <script>
@@ -507,7 +499,7 @@ function draw() {
   const app = $('#app');
   if (S.stage === 'create') { app.innerHTML = createView(); return; }
   if (S.stage === 'end') { app.innerHTML = endView(); return; }
-  app.innerHTML = `<div class="top"><b>Симулятор психолога</b><span class="ava" title="${MOODS[mood()]}">${heroImg(undefined, 40)}</span><span class="who">${esc(S.name)}, ${DIRS[S.dir].n}</span><span>Месяц ${S.month} из ${MAXM}</span><span>${rub(S.money)}</span><a class="pzl" href="${LINKS.pz.u}" target="_blank" rel="noopener">Полезности ↗</a>${miniView()}</div>
+  app.innerHTML = `<div class="top"><b>Симулятор жизни психолога</b><span class="ava" title="${MOODS[mood()]}">${heroImg(undefined, 40)}</span><span class="who">${esc(S.name)}, ${DIRS[S.dir].n}</span><span>Месяц ${S.month} из ${MAXM}</span><span>${rub(S.money)}</span><a class="pzl" href="${LINKS.pz.u}" target="_blank" rel="noopener">Полезности ↗</a>${miniView()}</div>
   <div class="wrap"><div class="grid">${sideBox()}<main>${S.view ? sessionView() : planView()}</main></div></div>`;
 }
 
@@ -1546,7 +1538,7 @@ function endView() {
   const e = ENDS[S.end], st = S.st;
   const t = typeof e.t === 'function' ? e.t() : e.t;
   const epi = S.end === 'silence' ? '' : S.married || S.partner ? 'Рядом с вами близкий человек, и это, возможно, главное достижение.' : 'Вечерами вы пьёте чай в одиночестве и разговариваете с фикусом. Он отличный слушатель.';
-  return `<div class="top"><b>Симулятор психолога</b><span>${esc(S.name)}</span><span>Месяц ${S.month}</span></div>
+  return `<div class="top"><b>Симулятор жизни психолога</b><span>${esc(S.name)}</span><span>Месяц ${S.month}</span></div>
   <div class="wrap"><div class="hero"><div><p class="note">Финал</p><h1>${t}</h1><p>${e.x()}</p>${epi ? `<p>${epi}</p>` : ''}
   ${e.help ? `<div class="help"><b>Психологам тоже нужна помощь, и просить о ней — нормально.</b><p>Если вам сейчас тяжело, поговорите с близкими или позвоните на линию поддержки. Экстренная помощь: 112. Телефоны доверия разных стран: <a href="https://findahelpline.com">findahelpline.com</a>.</p></div>` : ''}
   ${S.end === 'silence' ? '' : epilogue()}
@@ -1656,8 +1648,8 @@ function endPromo(id) {
 }
 
 function createView() {
-  const head = `<div class="top"><b>Симулятор психолога</b><span>${S.step < 3 ? 'Создание героя' : S.step < 5 ? 'Обучение' : 'Старт практики'}</span></div><div class="wrap">`;
-  if (S.step === 0) return head + `<div class="hero"><div><h1>Симулятор психолога</h1><p>Выучитесь, откройте практику, помогите людям и постарайтесь не выгореть. Сатирическая игра о профессии.</p>
+  const head = `<div class="top"><b>Симулятор жизни психолога</b><span>${S.step < 3 ? 'Создание героя' : S.step < 5 ? 'Обучение' : 'Старт практики'}</span></div><div class="wrap">`;
+  if (S.step === 0) return head + `<div class="hero"><div><h1>Симулятор жизни психолога</h1><p>Выучитесь, откройте практику, помогите людям и постарайтесь не выгореть. Юмористическая игра о профессии.</p>
     <div class="fld"><label for="nm">Имя героя</label><input id="nm" value="${esc(S.name)}" placeholder="Например, Анна" maxlength="30"></div>
     <div class="fld"><span>Пол</span><div class="seg"><button class="btn ${S.sex === 'f' ? 'on' : ''}" data-sex="f">Женщина</button><button class="btn ${S.sex === 'm' ? 'on' : ''}" data-sex="m">Мужчина</button></div></div>
     <div class="fld"><span>Возраст</span><div class="seg"><button class="btn ${S.age === 'young' ? 'on' : ''}" data-age="young">23–29<small>устаёт меньше, доверяют меньше</small></button><button class="btn ${S.age === 'mid' ? 'on' : ''}" data-age="mid">30–44<small>сбалансированный старт</small></button><button class="btn ${S.age === 'old' ? 'on' : ''}" data-age="old">45+<small>доверяют больше, устаёт быстрее</small></button></div></div>
