@@ -195,7 +195,7 @@ button,select,input{font:inherit;font-size:16px}
 <script>
 {
 const MAXM = 36; // длина игры в месяцах: меняйте здесь
-const SLOTS = 6, LIFE = 30000, PRICES = [2500, 5000, 9000];
+const SLOTS = 6, LIFE = 30000, PRICES = [2500, 5000, 9000, 15000];
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rnd = n => Math.floor(Math.random() * n);
@@ -427,7 +427,8 @@ function newClient() {
   const t = pick(fresh.length ? fresh : all); // по возможности без двойников в очереди
   const ageBonus = ({young:-10, mid:0, old:10})[S.age];
   // чем выше звание, тем сложнее случаи: больше Проблема и сопротивление (rs)
-  return {id:S.uid++, t, pr:clamp(t.pr + rnd(15) + rk * 4), tr:Math.max(0, t.tr + ageBonus + rnd(10)), rs:rk * 5 + (t.hard ? 5 : 0), seen:false, n:0};
+  const late = S.month >= 25 ? 8 : 0, ref = rkIdx() >= 4 && Math.random() < .4 ? 1 : 0;
+  return {id:S.uid++, t, pr:clamp(t.pr + rnd(15) + rk * 4 + late + ref * 15), tr:Math.max(0, t.tr + ageBonus + rnd(10)), rs:rk * 5 + (t.hard ? 5 : 0) + late + ref * 10, ref, seen:false, n:0};
 }
 
 function lvl(d) { return Math.min(5, d === 'base' ? Math.floor(S.st.exp / 20) : (S.lv[d] || 0)); }
@@ -590,16 +591,16 @@ function costs() {
 function planView() {
   const f = FORMATS[S.fmt];
   const story = c => c.sk ? `<span class="tag st">★ История, глава ${c.sb + 1} из ${STORIES[c.sk].b.length}</span>` : '';
-  const cls = S.clients.map(c => `<div class="cl${c.sk ? ' sc' : ''}">${story(c)}<b>${c.t.n}</b>, ${c.t.a}${c.t.vip && !/VIP/.test(c.t.a) ? ' · VIP' : ''}${c.t.hard ? ' · трудный' : ''}${c.t.fam ? ' · семья' : ''}${c.boss ? ' <span class="tag st">Трудный клиент месяца</span>' : ''}<p>«${c.t.q}»</p>
+  const cls = S.clients.map(c => `<div class="cl${c.sk ? ' sc' : ''}">${story(c)}<b>${c.t.n}</b>, ${c.t.a}${c.t.vip && !/VIP/.test(c.t.a) ? ' · VIP' : ''}${c.t.hard ? ' · трудный' : ''}${c.t.fam ? ' · семья' : ''}${c.boss ? ' <span class="tag st">Трудный клиент месяца</span>' : ''}${c.ref ? ' · от коллег' : ''}<p>«${c.t.q}»</p>
     ${mini('Проблема', c.pr, 'neg')}${mini('Доверие', c.tr, '')}
-    <button class="btn main" data-s="${c.id}" ${c.seen || S.slots < 1 ? 'disabled' : ''}>${c.seen ? 'Сессия в этом месяце была' : 'Провести сессию'}<small>1 слот, ${rub(PRICES[S.price] * 4 * (c.t.vip ? 2 : c.t.fam ? 1.5 : 1) * (c.boss ? 2 : 1) * legend() * (1 - f.cut))}</small></button></div>`).join('');
-  const qs = S.queue.map((c, i) => `<div class="cl${c.sk ? ' sc' : ''}">${c.sk ? '<span class="tag st">★ Сквозная история</span>' : ''}<b>${c.t.n}</b>, ${c.t.a}${c.boss ? ' <span class="tag st">Трудный клиент месяца: двойная оплата и награда за результат</span>' : ''}<p>«${c.t.q}»</p><button class="btn" data-q="${i}" ${S.clients.length >= 8 ? 'disabled' : ''}>Взять в работу<small>не тратит слот</small></button></div>`).join('');
-  const canRetire = (S.married && S.month >= 24) || S.money >= 3000000;
+    <button class="btn main" data-s="${c.id}" ${c.seen || S.slots < 1 ? 'disabled' : ''}>${c.seen ? 'Сессия в этом месяце была' : 'Провести сессию'}<small>1 слот, ${rub(PRICES[S.price] * 4 * (c.t.vip ? 2 : c.t.fam ? 1.5 : 1) * (c.boss ? 2 : c.ref ? 1.5 : 1) * legend() * (1 - f.cut))}</small></button></div>`).join('');
+  const qs = S.queue.map((c, i) => `<div class="cl${c.sk ? ' sc' : ''}">${c.sk ? '<span class="tag st">★ Сквозная история</span>' : ''}<b>${c.t.n}</b>, ${c.t.a}${c.ref ? ' <span class="tag st">От коллег: не справились до вас, платит в полтора раза больше</span>' : ''}${c.boss ? ' <span class="tag st">Трудный клиент месяца: двойная оплата и награда за результат</span>' : ''}<p>«${c.t.q}»</p><button class="btn" data-q="${i}" ${S.clients.length >= 8 ? 'disabled' : ''}>Взять в работу<small>не тратит слот</small></button></div>`).join('');
+  const canRetire = S.month >= 30 && (S.married || S.money >= 3000000);
   return `<div class="row"><h2 style="margin:0">Месяц ${S.month}</h2>${slotsView()}<span class="note">Осталось слотов: ${S.slots}</span><span class="tag">${rank()}</span>${S.rec > 0 ? '<span class="tag">Восстановление: 4 слота</span>' : ''}</div>${goalView()}
   <div class="sec"><h3>Ваши клиенты</h3>${cls ? `<div class="clients">${cls}</div>` : '<p class="note">Клиентов пока нет. Возьмите кого-нибудь из очереди.</p>'}</div>
   <div class="sec"><h3>Очередь заявок</h3>${qs ? `<div class="clients">${qs}</div>` : '<p class="note">Заявок нет. Помогут реклама, соцсети и репутация.</p>'}</div>
   <div class="sec"><h3>Другие дела</h3><div class="acts">${actsNow().map(a => `<button class="btn" data-a="${a.id}" ${S.slots < a.s || S.money < a.c || (a.id === 'ads' && S.ad) ? 'disabled' : ''}><b>${a.n}${['group', 'mentor', 'corp'].includes(a.id) && !(S.cnt || {})[a.id] ? ' <span class="tag st">Новое</span>' : ''}</b><small>${a.d}</small></button>`).join('')}</div></div>${dreamsView()}
-  <div class="sec row"><label class="fld" style="margin:0">Цена встречи<select id="price">${PRICES.map((p, i) => `<option value="${i}" ${i === S.price ? 'selected' : ''}>${rub(p)}</option>`).join('')}</select></label>
+  <div class="sec row"><label class="fld" style="margin:0">Цена встречи<select id="price">${PRICES.map((p, i) => `<option value="${i}" ${i === S.price ? 'selected' : ''} ${i === 3 && S.st.fame < 60 ? 'disabled' : ''}>${rub(p)}${i === 3 ? (S.st.fame < 60 ? ' (нужна Известность 60)' : ' — звёздная') : ''}</option>`).join('')}</select></label>
   <button class="btn main" data-end="1">Закончить месяц<small>расходы: ${rub(costs().sum)} и налог 6%</small></button>
   ${canRetire ? `<button class="btn" data-retire="1">Закрыть практику<small>${S.married ? 'семья важнее' : 'накоплений хватит'}</small></button>` : ''}</div>
   <p class="note">${f.n}. ${f.d}</p>`;
@@ -627,7 +628,7 @@ function startSession(id) {
 function play(id) {
   const v = S.view, cl = S.clients.find(c => c.id === v.ci), card = CARD[id], st = S.st;
   const c = chance(card, cl), roll = 1 + rnd(100);
-  const f = FORMATS[S.fmt], pay = Math.round(PRICES[S.price] * 4 * (cl.t.vip ? 2 : cl.t.fam ? 1.5 : 1) * (cl.boss ? 2 : 1) * legend() * (1 - f.cut));
+  const f = FORMATS[S.fmt], pay = Math.round(PRICES[S.price] * 4 * (cl.t.vip ? 2 : cl.t.fam ? 1.5 : 1) * (cl.boss ? 2 : cl.ref ? 1.5 : 1) * legend() * (1 - f.cut));
   S.slots--; cl.seen = true; cl.n++;
   v.hline = card.l; v.phase = 'res';
   const fx = [];
@@ -1208,6 +1209,7 @@ function endMonth() {
   { const nc = syncDeck(); if (nc.length) L.push(`<span class="up">Новые техники в колоде: ${nc.map(c => '«' + c.n + '»').join(', ')}.</span>`); }
   if (st.burn < 60 && st.anx < 60) S.lc = 0;
   if (S.price === 0) S.cheapM = (S.cheapM || 0) + 1;
+  if (S.price === 3 && st.fame < 60) { S.price = 2; L.push('Известность упала ниже 60: звёздная цена больше не работает, вернули 9 000 ₽.'); }
   if (S.money < 0) { S.debt++; L.push(`Вы в минусе уже ${S.debt} мес. ` + ch({anx:8})); if (S.price < 2) L.push(`<span class="warn">Совет: поднимите цену встречи (внизу плана месяца). ${S.price === 0 ? 'За 2 500 ₽ приходят толпы, но аренду ими не оплатить.' : 'Клиенты с хорошей репутацией готовы платить больше.'} После трёх месяцев в минусе придётся уйти из профессии.</span>`); } else S.debt = 0;
   if (st.burn > 60) ADS().q = 'burn'; else if (st.cyn > 60) ADS().q = ADS().q || 'cyn'; else if (st.anx > 70) tipCue('anx');
   if (st.fat > 70) L.push('Хроническая усталость: ' + ch({burn:6}));
@@ -1221,7 +1223,7 @@ function endMonth() {
     if (st[k] > 75 && !S.warned[k]) { S.warned[k] = 1; S.warns++; S.firstWarn = S.firstWarn || S.month; L.push(`<span class="warn">Тревожный знак: ${txt}</span>`); }
     if (st[k] < 60) S.warned[k] = 0;
   }
-  let n = 2 + Math.floor((st.rep + st.fame) / 50) + f.q + S.ad + (S.own ? 1 : 0) + (S.price === 0 ? 1 : 0) - (S.price === 2 && st.rep < 40 ? 1 : 0);
+  let n = 2 + Math.floor((st.rep + st.fame) / 50) + f.q + S.ad + (S.own ? 1 : 0) + (S.price === 0 ? 1 : 0) - (S.price === 2 && st.rep < 40 ? 1 : 0) - (S.price === 3 ? 1 : 0);
   S.ad = 0;
   S.queue = []; for (let i = 0; i < Math.max(0, Math.min(4, n)); i++) S.queue.push(newClient());
   if (rkIdx() >= 1 && Math.random() < .35) { const b = newClient(); b.boss = 1; b.pr = clamp(b.pr + 15); b.rs += 12; S.queue.unshift(b); }
@@ -1257,9 +1259,9 @@ function checkEnd() {
     if (st.fame >= 80 && st.eth < 30) return 'scandal';
     if ((S.school && st.exp >= 80) || (st.exp >= 80 && st.know >= 80 && st.char >= 60 && S.money >= 1000000)) return 'school';
     if (st.rep >= 95 && st.fame >= 50 && st.eth >= 60) return 'year';
-    if (((S.cnt || {}).mentor || 0) >= 6 && st.exp >= 80) return 'mentor';
+    if (((S.cnt || {}).mentor || 0) >= 4 && st.exp >= 80) return 'mentor';
     if (Object.keys(S.dreams || {}).length >= 5 && st.burn < 20 && st.close >= 65) return 'harbor';
-    if (st.burn < 25 && st.close >= 70 && st.rep >= 60 && st.eth >= 65 && S.stories.filter(s => s.e === 'win').length >= 4) return 'wise';
+    if (st.burn < 20 && st.close >= 75 && st.rep >= 75 && st.eth >= 70 && S.stories.filter(s => s.e === 'win').length >= 5) return 'wise';
     if (st.eth < 35 && st.rep < 30 && S.money >= 400000) return 'seller';
     if (S.money >= 800000 && st.lone >= 55 && st.close < 40) return 'conveyor';
     if ((S.cheapM || 0) >= 18 && ((S.cnt || {}).fin || 0) >= 6) return 'folk';
