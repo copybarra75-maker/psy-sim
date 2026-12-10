@@ -19,7 +19,7 @@
 <meta property="og:image" content="https://psy-sim.ru/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Акварельный кабинет психолога: фикус, кресло, диван и клиент с подушкой">
+<meta property="og:image:alt" content="Акварельный кабинет психолога: фикус, диван с подушками, кресло и книжный шкаф">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Симулятор жизни психолога">
 <meta name="twitter:description" content="Юмористическая игра о профессии психолога: выучись, открой практику и не выгори.">
@@ -154,7 +154,7 @@ button,select,input{font:inherit;font-size:16px}
 .sp{position:fixed;inset:0;overflow:hidden;z-index:8;background:#f3e6ea;color:#3f1838;transition:opacity .45s}
 .sp.out{opacity:0;pointer-events:none}
 .sp-l{position:absolute;will-change:transform;pointer-events:none}
-.sp-far{inset:-4%;background:url(img/room.webp) center 62%/cover no-repeat;transition:scale 1.6s cubic-bezier(.2,.7,.2,1)}
+.sp-far{inset:-4%;background:url(img/room.webp) center 70%/cover no-repeat;transition:scale 1.6s cubic-bezier(.2,.7,.2,1)}
 .sp-veil{position:absolute;left:50%;top:-8vh;width:min(1100px,120vw);height:min(70vh,640px);translate:-50% 0;background:radial-gradient(closest-side,rgba(255,248,240,.92),rgba(255,248,240,.75) 55%,rgba(255,248,240,0))}
 .sp-t{left:0;right:0;top:clamp(28px,8vh,96px);text-align:center;padding:0 6vw}
 .sp-h{font:700 clamp(2rem,min(6.4vw,10vh),5.6rem)/1.02 Unbounded,system-ui,sans-serif;margin:0 auto;letter-spacing:-.02em;text-wrap:balance;max-width:14ch}
@@ -165,15 +165,10 @@ button,select,input{font:inherit;font-size:16px}
 .sp-b:focus-visible{outline:3px solid #3f1838;outline-offset:4px}
 .sp-b.alt{background:#fff8f0;box-shadow:0 6px 0 #c9b2bc,0 14px 30px rgba(40,10,30,.25)}.sp-b.alt:active{box-shadow:0 2px 0 #c9b2bc}
 .sp-b.wide{grid-column:1/-1;background:#5a2a52;color:#fff;box-shadow:0 6px 0 #3a1634,0 14px 30px rgba(40,10,30,.3)}.sp-b.wide:active{box-shadow:0 2px 0 #3a1634}
-.sp-f img{display:block;width:100%;height:auto;filter:drop-shadow(0 18px 16px rgba(50,20,40,.28))}
-.sp-f{transition:translate 1.4s cubic-bezier(.2,.7,.2,1)}
-.sp-client{left:50%;bottom:-2vh;width:min(21vw,34vh);margin-left:calc(min(21vw,34vh) * -.1)}
-.sp-ficus{left:-2vw;bottom:-6vh;width:min(26vw,50vh)}
-.sp-lamp{right:1vw;bottom:-3vh;width:min(11vw,22vh)}
-.sp-glow{right:-14vw;top:-4vh;width:min(60vw,90vh);aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,rgba(255,200,90,.35),rgba(255,190,80,0));mix-blend-mode:soft-light}
-.sp.intro .sp-ficus{translate:-45% 8%}.sp.intro .sp-lamp{translate:60% 8%}.sp.intro .sp-client{translate:0 25%}.sp.intro .sp-far{scale:1.08}
-@media(max-width:600px){.sp-b{font-size:15px;padding:0 10px;white-space:nowrap}.sp-btns{gap:10px}.sp-client{width:52vw;margin-left:-14vw;bottom:4vh}.sp-ficus{width:46vw;left:-14vw}.sp-lamp{width:20vw;right:-4vw}.sp-far{background-position:58% 60%}}
-@media(prefers-reduced-motion:reduce){.sp-f,.sp-far,.sp{transition:none}}
+.sp-glow{right:-6vw;top:8vh;width:min(60vw,90vh);aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,rgba(255,200,90,.35),rgba(255,190,80,0));mix-blend-mode:soft-light}
+.sp.intro .sp-far{scale:1.08}
+@media(max-width:600px){.sp-b{font-size:15px;padding:0 10px;white-space:nowrap}.sp-btns{gap:10px}.sp-far{background-position:30% 70%}}
+@media(prefers-reduced-motion:reduce){.sp-far,.sp{transition:none}}
 </style>
 </head>
 <body>
@@ -191,10 +186,7 @@ button,select,input{font:inherit;font-size:16px}
       <button type="button" class="sp-b wide" data-sp="guest">Начать приём без формальностей</button>
     </div>
   </div>
-  <div class="sp-l sp-f sp-client" data-k="32"><img src="img/client.webp" alt=""></div>
   <div class="sp-l sp-glow" data-k="40"></div>
-  <div class="sp-l sp-f sp-ficus" data-k="62"><img src="img/ficus.webp" alt=""></div>
-  <div class="sp-l sp-f sp-lamp" data-k="72"><img src="img/lamp.webp" alt=""></div>
 </div>
 <script src="config.js"></script>
 <script>
