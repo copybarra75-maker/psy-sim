@@ -141,7 +141,8 @@ button,select,input{font:inherit;font-size:16px}
 .mb i{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.25);overflow:hidden}
 .mb i b{display:block;height:100%;background:#ff8a8a}.mb.rs i b{background:var(--mus)}
 .wrap{padding-top:14px}}
-@media(max-width:600px){.hand{grid-template-columns:minmax(0,1fr);gap:8px}.crd{min-height:0}
+@media(max-width:600px){.clients{gap:8px}.cl{padding:10px 12px}.cl p{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;margin:2px 0 4px}.cl .bar{margin:2px 0}.cl .btn{width:100%;margin-top:6px;min-height:40px}.cl .btn small{display:inline;margin-left:8px;opacity:.85}.cl .tag.st{margin-bottom:4px}
+.hand{grid-template-columns:minmax(0,1fr);gap:8px}.crd{min-height:0}
 .acts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.acts .btn{padding:8px 10px}}
 @media(prefers-reduced-motion:reduce){.crd:hover{transform:none}}
 /* Заставка: акварельный кабинет с параллаксом */
@@ -574,8 +575,8 @@ function planView() {
     ${mini('Проблема', c.pr, 'neg')}${mini('Доверие', c.tr, '')}
     <button class="btn main" data-s="${c.id}" ${c.seen || S.slots < 1 ? 'disabled' : ''}>${c.seen ? 'Сессия в этом месяце была' : 'Провести сессию'}<small>1 слот, ${rub(PRICES[S.price] * 4 * (c.t.vip ? 2 : 1) * (1 - f.cut))}</small></button></div>`).join('');
   const qs = S.queue.map((c, i) => `<div class="cl${c.sk ? ' sc' : ''}">${c.sk ? '<span class="tag st">★ Сквозная история</span>' : ''}<b>${c.t.n}</b>, ${c.t.a}<p>«${c.t.q}»</p><button class="btn" data-q="${i}" ${S.clients.length >= 8 ? 'disabled' : ''}>Взять в работу<small>не тратит слот</small></button></div>`).join('');
-  const canRetire = S.married || S.money >= 3000000;
-  return `<div class="row"><h2 style="margin:0">Месяц ${S.month}</h2>${slotsView()}<span class="note">Осталось слотов: ${S.slots}</span><span class="tag">${rank()}</span></div>${goalView()}
+  const canRetire = (S.married && S.month >= 24) || S.money >= 3000000;
+  return `<div class="row"><h2 style="margin:0">Месяц ${S.month}</h2>${slotsView()}<span class="note">Осталось слотов: ${S.slots}</span><span class="tag">${rank()}</span>${S.rec > 0 ? '<span class="tag">Восстановление: 4 слота</span>' : ''}</div>${goalView()}
   <div class="sec"><h3>Ваши клиенты</h3>${cls ? `<div class="clients">${cls}</div>` : '<p class="note">Клиентов пока нет. Возьмите кого-нибудь из очереди.</p>'}</div>
   <div class="sec"><h3>Очередь заявок</h3>${qs ? `<div class="clients">${qs}</div>` : '<p class="note">Заявок нет. Помогут реклама, соцсети и репутация.</p>'}</div>
   <div class="sec"><h3>Другие дела</h3><div class="acts">${actsNow().map(a => `<button class="btn" data-a="${a.id}" ${S.slots < a.s || S.money < a.c || (a.id === 'ads' && S.ad) ? 'disabled' : ''}><b>${a.n}</b><small>${a.d}</small></button>`).join('')}</div></div>${dreamsView()}
@@ -791,6 +792,15 @@ const EVENTS = [
    o:[['Написать, но по науке', {fame:4, know:1}, {r:'Редактор вырезал половину науки, но вашу фамилию оставил.'}], ['Написать, как просят', {fame:8, eth:-6, money:15000}, {r:'Колонка разошлась по пабликам. Коллеги прислали её вам с подписью «это ты???».'}], ['Отказаться', {eth:2}]]},
   {c:() => S.month > 6 && S.money > 700000 && !S.mort, t:'Своя квартира', x:'Риелтор звонит третий раз: «Двушка у парка, первый взнос 500 000 ₽, ипотека 35 000 ₽ в месяц. Хозяева уезжают на Бали учить йоге».',
    o:[['Взять ипотеку', 'mort'], ['Снимать дальше', {}, {r:'Вы остались в съёмной квартире. Хозяйка снова спросила, не психолог ли вы, и рассказала про своего сына.'}]]},
+  {c:() => S.st.fame >= 50, t:'Реалити-шоу', x:'Телеканал зовёт вас ведущим реалити «Психолог на выживание»: двенадцать участников, одна вилла и камеры даже в ванной.',
+   o:[['Согласиться', {fame:12, eth:-10, money:150000, fat:6}, {r:'Рейтинги взлетели, коллеги перестали здороваться. Мама впервые смотрит вас по телевизору и немного гордится.'}],
+      ['Отказаться', {eth:3, refl:2}, {r:'Ведущим взяли коуча по дыханию. В первой серии он уронил участника в бассейн.'}]]},
+  {c:() => S.st.fame >= 40, t:'Марафон звезды', x:'Певица из нулевых предлагает вместе вести марафон «Исцели внутреннюю диву за 5 дней». Обещает половину выручки.',
+   o:[['Вести марафон', {fame:10, eth:-8, money:120000}, {r:'Три тысячи участниц, четыре эфира, одна истерика (её). Деньги пришли, приглашение на интервизию — нет.'}],
+      ['Предложить серьёзную лекцию', {fame:3, rep:2}, {r:'Певица заскучала на второй минуте. Зато вашу лекцию потом выложил благотворительный фонд.'}]]},
+  {c:() => S.st.fame >= 60 && S.st.eth < 50, t:'Лицо на упаковке', x:'Производитель БАДов хочет вашу фотографию на упаковке «Антистресс-форте. Рекомендовано психологом».',
+   o:[['Подписать контракт', {money:200000, fame:6, eth:-12, rep:-4}, {r:'Ваше лицо теперь в каждой аптеке. Клиенты приносят баночки на сессию и просят автограф.'}],
+      ['Отказаться', {eth:4}, {r:'На упаковке теперь другой психолог. Ваш бывший однокурсник, конечно.'}]]},
   {c:() => S.month > 3, t:'Конкурент', x:'Этажом выше открылся кабинет «Психолог за 990 ₽. Первая сессия бесплатно, вторая со скидкой». Ваши клиенты здороваются с ним в лифте.',
    o:[['Познакомиться и договориться', {char:2, rep:2, anx:-2}, {r:'Конкурент оказался вчерашним выпускником с кредитом за курсы. Договорились пересылать друг другу «не своих» клиентов.'}],
       ['Написать пост о «демпингующих коллегах»', {fame:4, eth:-4, anger:4}, {r:'Пост собрал двести комментариев. Сто из них написала его мама.'}],
@@ -1052,8 +1062,15 @@ function fxMood(fx) {
 function afterStory() {
   EVC = pick(S.clients.filter(c => !c.sk && !c.gone)) || null;
   const ok = EVENTS.filter(e => e.id !== 'book' && e.c());
-  if (ok.length && Math.random() < .45) return showEvent(pick(ok));
+  if (ok.length && Math.random() < .45) return showEvent(evPick(ok));
   finishMonth();
+}
+// Дилеммы не повторяются, пока не показаны все доступные
+function evPick(ok) {
+  const seen = S.evSeen = S.evSeen || [];
+  let pool = ok.filter(e => !seen.includes(e.t));
+  if (!pool.length) { S.evSeen = []; pool = ok; }
+  const e = pick(pool); S.evSeen.push(e.t); return e;
 }
 function evText(x) { return typeof x === 'function' ? x() : x; }
 function showEvent(e) {
@@ -1068,7 +1085,8 @@ function showEvent(e) {
       if (Math.random() < .5) S.later.push({id:'mar', m:S.month + 2 + rnd(2)}); }
     else if (fx === 'book') { S.book = true; S.bookP = 0; r = 'Вы сели писать книгу. Название уже есть, осталось триста страниц. Каждый месяц будет видно, сколько готово.'; }
     else if (fx === 'mort') { S.mort = true; r = 'Теперь у вас своя квартира и долг на двадцать лет. Фикус переехал первым. ' + ch({money:-500000, lone:-5, anx:6, close:S.partner ? 8 : 0}); m = 'joy'; }
-    else if (fx === 'vacation') { S.clients.forEach(c => c.tr = clamp(c.tr - 10)); r = 'Месяц без клиентов, телефон в ящике. Первую неделю вы спали. Вторую плакали. На третьей впервые за год захотелось работать. ' + ch({burn:-35, anx:-30, fat:-50, lone:-10, fear:-10, money:-60000}) + '. <span class="note">Клиенты подождали, но доверие у всех −10.</span>'; m = ''; }
+    else if (fx === 'vacation') { S.rec = 3; S.clients.forEach(c => c.tr = clamp(c.tr - 10)); r = 'Месяц без клиентов, телефон в ящике. Первую неделю вы спали. Вторую плакали. На третьей впервые за год захотелось работать. ' + ch({burn:-35, anx:-30, fat:-50, lone:-10, fear:-10, money:-60000}) + '. <span class="note">Клиенты подождали, но доверие у всех −10. Следующие три месяца — восстановление: 4 слота вместо 6, зато силы возвращаются.</span>'; m = ''; }
+    else if (fx === 'therapy') { S.rec = 2; r = 'Терапевт сказал: «Хорошо, что вы пришли сейчас, а не через полгода». Вы оба знаете, что значит «через полгода». ' + ch({anx:-20, burn:-15, refl:3, money:-24000}) + '. <span class="note">Два месяца восстановления: 4 слота вместо 6 и встречи с терапевтом.</span>'; }
     else if (fx === 'cover') { S.queue.push(newClient(), newClient()); r = 'В очереди два новых клиента. Коллега обещал привезти магнитик. ' + ch({fat:4, rep:2}); }
     else { const t = ch(fx); r = more.r ? more.r + (t ? ` <span class="note">${t}.</span>` : '') : t || 'Ничего не изменилось. Иногда это лучший исход.'; if (m === undefined) m = fxMood(fx); }
     if (more.c && cl && !cl.gone) {
@@ -1106,7 +1124,7 @@ function monthEvent() {
   const bk = EVENTS.find(e => e.id === 'book');
   if (bk.c() && S.month - (S.bookOff || -99) >= 6 && Math.random() < .6) { S.bookOff = S.month; return showEvent(bk); }
   if (Math.random() > .5 || !ok.length) return finishMonth();
-  showEvent(pick(ok));
+  showEvent(evPick(ok));
 }
 
 function endMonth() {
@@ -1120,6 +1138,7 @@ function endMonth() {
   if (S.school) { const sp = 30000 + st.fame * 400; earn(sp); L.push('Ваша школа: новый поток, доход за вычетом аренды зала и зарплаты кураторов ' + ch({money:sp, fame:2, fat:4})); }
   if (S.car) ch({fat:-3});
   if (st.conf > 60) ch({conf:-3});
+  if (S.rec > 0) { S.rec--; L.push('Восстановление: меньше клиентов, больше сна. ' + ch({burn:-10, anx:-8, fat:-12, lone:-3})); }
   goalCheck(L);
   { const rk = rkIdx(); if (rk > (S.rk || 0)) { S.rk = rk; L.push(`<span class="up">Новое звание: ${RANKS[rk]}! ${RKUP[rk]}</span>`); } }
   { const nc = syncDeck(); if (nc.length) L.push(`<span class="up">Новые техники в колоде: ${nc.map(c => '«' + c.n + '»').join(', ')}.</span>`); }
@@ -1149,14 +1168,14 @@ function endMonth() {
 // Перед тяжёлым финалом — «последний шанс»: близкий человек замечает, что с вами что-то не так
 const LASTCHANCE = () => ({t:'Звонок', x:`Вечером звонит ${S.partner ? 'близкий человек' : 'старый друг'}: «Ты как? Только честно. Ты уже месяц сам${g('а', '')} не сво${g('я', 'й')}».`,
   o:[['Сказать честно, что плохо, и взять месяц отпуска', 'vacation'],
-     ['Записаться к своему терапевту', {anx:-20, burn:-15, refl:3, money:-24000}, {r:'Терапевт сказал: «Хорошо, что вы пришли сейчас, а не через полгода». Вы оба знаете, что значит «через полгода».'}],
+     ['Записаться к своему терапевту', 'therapy'],
      [`«Всё нормально, просто устал${g('а', '')}»`, {lone:5}, {r:'Трубку положили. Тишина в квартире стала ещё громче.', m:'tired'}]]});
 function finishMonth() {
   const st = S.st;
   if (S.firstWarn && S.month - S.firstWarn >= 2 && (st.burn >= 90 || st.anx >= 90) && !S.lc) { S.lc = S.month; return showEvent(LASTCHANCE()); }
   const id = checkEnd();
   if (id) return endGame(id);
-  S.month++; S.slots = SLOTS; S.home = false;
+  S.month++; S.slots = S.rec > 0 ? 4 : SLOTS; S.home = false;
   S.clients.forEach(c => c.seen = false);
   closeModal(); render();
 }
@@ -1197,6 +1216,21 @@ function storiesView() {
 }
 function endGame(id) { S.stage = 'end'; S.end = id; closeModal(); render(); window.scrollTo(0, 0); }
 
+// Эпилог: метод, мечты, книга, школа — чтобы похожие финалы читались по-разному
+const DREPI = {trip:'Каждое лето вы уезжаете к морю и выключаете телефон. Клиенты знают и терпят.',
+  parents:'Мама хвастается соседкам новой кухней и «ребёнком-психологом». Про Газпром больше ни слова.',
+  charity:'Ваша бесплатная группа живёт до сих пор: теперь её ведут бывшие участники.',
+  office:'В кабинете с видом на парк фикус дорос до потолка.', car:'Машина сама знает дорогу на работу. И к морю.'};
+function epilogue() {
+  const out = [];
+  for (const k of Object.keys(S.dreams || {})) out.push(DREPI[k]);
+  if (S.bookDone) out.push('Ваша книга стоит в книжном. Правда, в разделе «Эзотерика», но продаётся.');
+  if (S.school) out.push('Выпускники вашей школы спорят, что вы имели в виду. Иногда вы спорите вместе с ними.');
+  if (S.mort) out.push('Ипотека почти выплачена. Почти.');
+  const wins = (S.stories || []).filter(x => x.e === 'win').length;
+  if (wins >= 3) out.push(`Бывшие клиенты присылают открытки на Новый год: в этом году их ${wins + rnd(10)}.`);
+  return `<p><b>Ваш метод.</b> ${DIRS[S.dir].p}</p>${out.length ? `<p>${out.join(' ')}</p>` : ''}`;
+}
 function endView() {
   const e = ENDS[S.end], st = S.st;
   const t = typeof e.t === 'function' ? e.t() : e.t;
@@ -1204,7 +1238,7 @@ function endView() {
   return `<div class="top"><b>Симулятор психолога</b><span>${esc(S.name)}</span><span>Месяц ${S.month}</span></div>
   <div class="wrap"><div class="hero"><div><p class="note">Финал</p><h1>${t}</h1><p>${e.x()}</p>${epi ? `<p>${epi}</p>` : ''}
   ${e.help ? `<div class="help"><b>Психологам тоже нужна помощь, и просить о ней — нормально.</b><p>Если вам сейчас тяжело, поговорите с близкими или позвоните на линию поддержки. Экстренная помощь: 112. Телефоны доверия разных стран: <a href="https://findahelpline.com">findahelpline.com</a>.</p></div>` : ''}
-  ${S.dreams && Object.keys(S.dreams).length ? `<p class="note">Сбылось: ${Object.keys(S.dreams).map(k => DREAMS[k].n.toLowerCase()).join(', ')}.</p>` : ''}
+  ${S.end === 'silence' ? '' : epilogue()}
   <p class="note">Деньги: ${rub(S.money)} · Репутация ${st.rep} · Известность ${st.fame} · Опыт ${st.exp} · Выгорание ${st.burn}</p>
   ${S.end === 'silence' ? '' : storiesView()}
   ${endPromo(S.end)}
