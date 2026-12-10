@@ -404,7 +404,9 @@ function ch(o) {
 }
 
 function newClient() {
-  const rk = rkIdx(), t = pick(CLIENTS.filter(x => (x.rk || 0) <= rk));
+  const rk = rkIdx(), all = CLIENTS.filter(x => (x.rk || 0) <= rk);
+  const busy = [...S.clients, ...S.queue].map(c => c.t.n), fresh = all.filter(x => !busy.includes(x.n));
+  const t = pick(fresh.length ? fresh : all); // по возможности без двойников в очереди
   const ageBonus = ({young:-10, mid:0, old:10})[S.age];
   // чем выше звание, тем сложнее случаи: больше Проблема и сопротивление (rs)
   return {id:S.uid++, t, pr:clamp(t.pr + rnd(15) + rk * 4), tr:Math.max(0, t.tr + ageBonus + rnd(10)), rs:rk * 5 + (t.hard ? 5 : 0), seen:false, n:0};
@@ -496,14 +498,40 @@ const ACTS = [
   {id:'mentor',n:'Супервизанты',d:'1 слот: молодые коллеги платят за ваш опыт',s:1,c:0,rk:2},
   {id:'school',n:'Открыть свою школу',d:'3 слота, 500 000 ₽: ученики, слава и доход каждый месяц',s:3,c:500000,rk:3}
 ];
+// Мечты героя: на что потратить заработанное (каждая — один раз, отпуск — раз в год)
+const DREAMS = {
+  trip:{n:'Отпуск на море', d:'3 слота: −60 Усталость, −25 Выгорание, +Близость', c:250000, s:3, again:12},
+  parents:{n:'Ремонт родителям', d:'Мама наконец перестанет спрашивать про Газпром', c:400000},
+  charity:{n:'Бесплатная группа', d:'Для тех, кто не может платить: +Репутация, +Этичность, −Цинизм', c:300000},
+  office:{n:'Свой кабинет с видом на парк', d:'Аренды больше нет, +Репутация', c:900000, ok:() => S.fmt === 'priv'},
+  car:{n:'Машина', d:'Каждый месяц −3 Усталость, +Самоуверенность', c:1200000}
+};
+function dreamOk(k) { const D = DREAMS[k], had = (S.dreams || {})[k]; return (!D.ok || D.ok()) && (had === undefined || (D.again && S.month - had >= D.again)); }
+function dreamsView() {
+  const ks = Object.keys(DREAMS).filter(dreamOk);
+  if (S.money < 150000 || !ks.length) return '';
+  return `<div class="sec"><h3>Мечты</h3><div class="acts">${ks.map(k => { const D = DREAMS[k]; return `<button class="btn" data-dream="${k}" ${S.money < D.c || S.slots < (D.s || 0) ? 'disabled' : ''}><b>${D.n}</b><small>${rub(D.c)}${D.s ? ', ' + D.s + ' слота' : ''}: ${D.d}</small></button>`; }).join('')}</div></div>`;
+}
+function dream(k) {
+  const D = DREAMS[k], st = S.st; S.dreams = S.dreams || {}; S.dreams[k] = S.month;
+  S.money -= D.c; S.slots -= D.s || 0;
+  const r = {
+    trip:() => 'Неделю вы спали, неделю плавали и ни разу не сказали «а что вы при этом чувствуете?». ' + ch({fat:-60, burn:-25, anx:-15, lone:-10, close:S.partner ? 15 : 0}),
+    parents:() => 'Новая кухня, новые окна и новая тема для разговоров с соседками. Мама теперь говорит, что вы «врач по нервам, но хороший». ' + ch({anx:-10, lone:-10, eth:3}),
+    charity:() => 'Раз в неделю вы бесплатно ведёте группу для тех, кому терапия не по карману. Это самые благодарные два часа в неделе. ' + ch({rep:8, eth:8, cyn:-10, emp:3}),
+    office:() => { S.own = true; return 'Свой кабинет: фикус у окна, парк за окном и никакого арендодателя. Клиенты говорят, что тут даже дышится легче. ' + ch({rep:5, conf:4}); },
+    car:() => { S.car = true; return 'Теперь вы ездите на работу, а не трясётесь в маршрутке. Клиенты в пробке, правда, тоже звонят. ' + ch({conf:5}); }
+  }[k]();
+  modal(D.n, `<p>${r}</p>`);
+}
 const actsNow = () => ACTS.filter(a => (a.rk || 0) <= rkIdx() && !(a.id === 'school' && S.school));
 // Цели на квартал: дают ориентир на 3 месяца и награду
 const GOALS = {
-  fin:{need:() => 2 + (rkIdx() > 1 ? 1 : 0), t:n => `Довести до конца терапии ${n} клиентов`},
-  earn:{need:() => 150000 + rkIdx() * 100000, t:n => `Заработать на приёмах ${rub(n)}`},
+  fin:{need:() => 2 + (rkIdx() > 1 ? 1 : 0), t:n => `Довести до конца терапии ${n} клиентов`, ok:() => S.clients.length >= 3},
+  earn:{need:() => { const est = S.clients.length * PRICES[S.price] * 4 * (1 - FORMATS[S.fmt].cut); return Math.max(50000, Math.min(150000 + rkIdx() * 100000, Math.round(est * 3 * .8 / 10000) * 10000)); }, t:n => `Заработать на приёмах ${rub(n)}`},
   lect:{need:() => 2, t:n => `Провести ${n} удачные лекции`},
   study:{need:() => 1, t:() => 'Пройти курс, тренинг или хотя бы интернет-курс'},
-  take:{need:() => 4, t:n => `Взять в работу ${n} новых клиентов`},
+  take:{need:() => 3, t:n => `Взять в работу ${n} новых клиентов`, ok:() => S.clients.length <= 4},
   sg:{need:() => 2, t:n => `Сделать ${n} верных хода в сквозных историях`, ok:() => S.clients.some(c => c.sk) || storyFree().length},
   rep:{need:() => 8, t:n => `Поднять Репутацию на ${n}`},
   calm:{flag:1, t:() => 'Весь квартал держать Усталость ниже 70'},
@@ -512,14 +540,14 @@ const GOALS = {
 function newGoal(start) {
   const ks = Object.keys(GOALS).filter(k => k !== (S.goal && S.goal.k) && (!GOALS[k].ok || GOALS[k].ok()));
   const k = pick(ks), G = GOALS[k], need = G.flag ? 0 : G.need();
-  S.goal = {k, need, t:G.t(need), base:k === 'rep' ? S.st.rep : ((S.cnt || {})[k] || 0), end:start + 2, ok:true};
+  S.goal = {k, need, t:G.t(need), base:k === 'rep' ? S.st.rep : ((S.cnt || {})[k] || 0), end:start + 2, ok:true, rw:{money:40000 + rkIdx() * 30000, rep:3, fame:2}};
 }
 function goalProg() { const g = S.goal; return GOALS[g.k].flag ? null : g.k === 'rep' ? S.st.rep - g.base : ((S.cnt || {})[g.k] || 0) - g.base; }
 function goalView() {
   const g = S.goal; if (!g) return '';
   const p = goalProg(), left = g.end - S.month;
   const pr = p === null ? (g.ok ? 'пока получается' : 'уже не вышло') : g.k === 'earn' ? `${rub(Math.max(0, p))} из ${rub(g.need)}` : `${Math.max(0, p)} из ${g.need}`;
-  return `<div class="goal"><b>Цель квартала:</b> ${g.t}<small>${pr} · ${left ? 'осталось месяцев: ' + (left + 1) : 'последний месяц'}</small></div>`;
+  return `<div class="goal"><b>Цель квартала:</b> ${g.t}<small>${pr} · ${left ? 'осталось месяцев: ' + (left + 1) : 'последний месяц'} · награда: ${fxShow(g.rw || {money:40000, rep:3, fame:2})}</small></div>`;
 }
 function goalCheck(L) {
   const g = S.goal, st = S.st; if (!g) { newGoal(S.month + 1); return; }
@@ -527,14 +555,14 @@ function goalCheck(L) {
   if (g.k === 'home' && !S.home) g.ok = false;
   if (S.month < g.end) return;
   const p = goalProg(), done = p === null ? g.ok : p >= g.need;
-  if (done) L.push(`<span class="up">Цель квартала выполнена: ${g.t.toLowerCase()}. Награда: ${ch({money:40000 + rkIdx() * 30000, rep:3, fame:2})}.</span>`);
+  if (done) L.push(`<span class="up">Цель квартала выполнена: ${g.t.toLowerCase()}. Награда: ${ch(g.rw || {money:40000, rep:3, fame:2})}.</span>`);
   else L.push(`Цель квартала не выполнена: ${g.t.toLowerCase()}. Ничего, будет новая. ` + ch({anx:2}));
   newGoal(S.month + 1);
 }
 // Расходы растут: цены (+2% в месяц), аренда раз в год, семья, ипотека; налог самозанятого с дохода
 function costs() {
   const f = FORMATS[S.fmt], life = Math.round(LIFE * (1 + .02 * (S.month - 1)) / 100) * 100;
-  const rent = Math.round(f.rent * Math.pow(1.15, Math.floor((S.month - 1) / 12)) / 100) * 100;
+  const rent = S.own ? 0 : Math.round(f.rent * Math.pow(1.15, Math.floor((S.month - 1) / 12)) / 100) * 100;
   const fam = S.married ? 15000 : 0, mort = S.mort ? 35000 : 0;
   return {life, rent, fam, mort, sum:life + rent + fam + mort};
 }
@@ -550,7 +578,7 @@ function planView() {
   return `<div class="row"><h2 style="margin:0">Месяц ${S.month}</h2>${slotsView()}<span class="note">Осталось слотов: ${S.slots}</span><span class="tag">${rank()}</span></div>${goalView()}
   <div class="sec"><h3>Ваши клиенты</h3>${cls ? `<div class="clients">${cls}</div>` : '<p class="note">Клиентов пока нет. Возьмите кого-нибудь из очереди.</p>'}</div>
   <div class="sec"><h3>Очередь заявок</h3>${qs ? `<div class="clients">${qs}</div>` : '<p class="note">Заявок нет. Помогут реклама, соцсети и репутация.</p>'}</div>
-  <div class="sec"><h3>Другие дела</h3><div class="acts">${actsNow().map(a => `<button class="btn" data-a="${a.id}" ${S.slots < a.s || S.money < a.c || (a.id === 'ads' && S.ad) ? 'disabled' : ''}><b>${a.n}</b><small>${a.d}</small></button>`).join('')}</div></div>
+  <div class="sec"><h3>Другие дела</h3><div class="acts">${actsNow().map(a => `<button class="btn" data-a="${a.id}" ${S.slots < a.s || S.money < a.c || (a.id === 'ads' && S.ad) ? 'disabled' : ''}><b>${a.n}</b><small>${a.d}</small></button>`).join('')}</div></div>${dreamsView()}
   <div class="sec row"><label class="fld" style="margin:0">Цена встречи<select id="price">${PRICES.map((p, i) => `<option value="${i}" ${i === S.price ? 'selected' : ''}>${rub(p)}</option>`).join('')}</select></label>
   <button class="btn main" data-end="1">Закончить месяц<small>расходы: ${rub(costs().sum)} и налог 6%</small></button>
   ${canRetire ? `<button class="btn" data-retire="1">Закрыть практику<small>${S.married ? 'семья важнее' : 'накоплений хватит'}</small></button>` : ''}</div>
@@ -620,9 +648,9 @@ function act(id) {
   if (id === 'lect') { t = 'Лекция'; r = rnd(100) < 30 + st.char / 2 ? (cnt('lect'), 'Зал смеялся в нужных местах и записывал. ') + ch({fame:5, rep:3, char:2}) : 'Проектор не включился, вы забыли слайды и полчаса рассказывали про своё детство. ' + ch({anx:8, fame:1}); }
   if (id === 'ads') { t = 'Таргет-реклама'; S.ad = 2; r = 'Баннер «Психолог, который вас не осудит (почти)» запущен. В следующем месяце будет больше заявок.'; }
   if (id === 'home') { t = 'Личная жизнь'; S.home = true; r = homeAct(); }
-  if (id === 'group') { t = 'Групповая терапия'; const pay = Math.round(PRICES[S.price] * 12 * (1 - FORMATS[S.fmt].cut));
+  if (id === 'group') { t = 'Групповая терапия'; const pay = Math.round(PRICES[S.price] * 10 * (1 - FORMATS[S.fmt].cut)), low = Math.round(PRICES[S.price] * 4 * (1 - FORMATS[S.fmt].cut));
     if (rnd(100) < 35 + st.char / 2 + st.exp / 5) { earn(pay); r = pick(['Группа «Тревожные и прекрасные» прошла отлично: все плакали в нужных местах и смеялись тоже.', 'Участники начали поддерживать друг друга. Вы почти не понадобились, и это и есть успех.']) + ' ' + ch({money:pay, fame:2, exp:1, fat:8}); }
-    else { earn(Math.round(pay / 2)); r = pick(['Двое участников поссорились из-за парковки, третий ушёл, четвёртый остался «посмотреть, чем кончится».', 'Вся группа два часа обсуждала одного участника, который не пришёл.']) + ' ' + ch({money:Math.round(pay / 2), anx:4, fat:10}); } }
+    else { earn(low); r = pick(['Двое участников поссорились из-за парковки, третий ушёл, четвёртый остался «посмотреть, чем кончится».', 'Вся группа два часа обсуждала одного участника, который не пришёл.']) + ' ' + ch({money:low, anx:4, fat:10}); } }
   if (id === 'mentor') { t = 'Супервизанты'; const pay = 15000 + rkIdx() * 5000; earn(pay);
     r = pick(['Супервизантка принесла случай, на котором вы сами споткнулись пять лет назад. Вы сделали вид, что всегда знали ответ.', 'Молодой коллега спросил, бывает ли у вас синдром самозванца. Вы ответили «нет» и почувствовали его особенно остро.', 'Три супервизанта, три «а у меня клиент молчит». Вы молча выслушали всех. Им понравилось.']) + ' ' + ch({money:pay, refl:2, rep:1, fat:4}); }
   if (id === 'school') { t = 'Своя школа'; S.school = true; r = 'Вы сняли помещение, напечатали сертификаты и набрали первый поток. Восемь студентов смотрят на вас так, как вы когда-то смотрели на своих преподавателей. ' + ch({fame:8, rep:4, anx:5}); }
@@ -688,6 +716,7 @@ function progFx(d, f) {
   for (const k in DIRS[d].m) o[k] = (o[k] || 0) + Math.round(DIRS[d].m[k] * F.k);
   return o;
 }
+function fxShow(o) { return Object.entries(o).filter(([k, v]) => v).map(([k, v]) => k === 'money' ? (v > 0 ? '+' : '−') + rub(Math.abs(v)) : (v > 0 ? '+' : '−') + Math.abs(v) + ' ' + LBL[k]).join(', '); }
 function fxText(o) { return Object.entries(o).filter(([k, v]) => v).map(([k, v]) => (v > 0 ? '+' : '−') + Math.abs(v) + ' ' + LBL[k]).join(', '); }
 function progInfo(d, f) {
   const F = FORMS[f], add = [];
@@ -756,17 +785,47 @@ const EVENTS = [
    o:[['Взять обоих', 'cover'], ['Отказаться', {}, {r:'Коллега вздохнул и уехал. Вы впервые за месяц пообедали не на бегу.'}]]},
   {c:() => !!EVC, t:'В супермаркете', x:() => `У кассы вы встречаете клиента по имени ${EVC.t.n}. В тележке пельмени, вино и журнал «Психология». Клиент делает вид, что вас не знает.`,
    o:[['Тоже сделать вид', {eth:2, refl:1}, {c:{tr:3}, r:'Через неделю на сессии: «Спасибо, что не поздоровались. Я ценю».'}], ['Радостно помахать', {char:2}, {c:{tr:-6}, r:'Клиент уронил пельмени. На сессии вас ждёт долгий разговор о границах. Его границах.'}]]},
-  {c:() => true, t:'Мама', x:'Мама по телефону: «Ну когда ты уже найдёшь нормальную работу? Вон у тёти Гали сын в Газпроме».',
+  {c:() => !(S.dreams || {}).parents, t:'Мама', x:'Мама по телефону: «Ну когда ты уже найдёшь нормальную работу? Вон у тёти Гали сын в Газпроме».',
    o:[['Провести с мамой терапевтическую беседу', {anger:5, refl:2}, {r:'Мама выслушала про сепарацию и спросила, не секта ли это.'}], ['Привезти маме торт и не спорить', {money:-2000, lone:-5, anx:-3}, {r:'Торт съели, про Газпром не вспоминали. Мама шепнула соседке, что вы «врач по нервам».'}]]},
   {c:() => S.st.fame > 20, t:'Колонка в журнале', x:'Глянцевый журнал просит колонку «Как понять по знаку зодиака, что ваш парень — нарцисс».',
    o:[['Написать, но по науке', {fame:4, know:1}, {r:'Редактор вырезал половину науки, но вашу фамилию оставил.'}], ['Написать, как просят', {fame:8, eth:-6, money:15000}, {r:'Колонка разошлась по пабликам. Коллеги прислали её вам с подписью «это ты???».'}], ['Отказаться', {eth:2}]]},
   {c:() => S.month > 6 && S.money > 700000 && !S.mort, t:'Своя квартира', x:'Риелтор звонит третий раз: «Двушка у парка, первый взнос 500 000 ₽, ипотека 35 000 ₽ в месяц. Хозяева уезжают на Бали учить йоге».',
    o:[['Взять ипотеку', 'mort'], ['Снимать дальше', {}, {r:'Вы остались в съёмной квартире. Хозяйка снова спросила, не психолог ли вы, и рассказала про своего сына.'}]]},
+  {c:() => S.month > 3, t:'Конкурент', x:'Этажом выше открылся кабинет «Психолог за 990 ₽. Первая сессия бесплатно, вторая со скидкой». Ваши клиенты здороваются с ним в лифте.',
+   o:[['Познакомиться и договориться', {char:2, rep:2, anx:-2}, {r:'Конкурент оказался вчерашним выпускником с кредитом за курсы. Договорились пересылать друг другу «не своих» клиентов.'}],
+      ['Написать пост о «демпингующих коллегах»', {fame:4, eth:-4, anger:4}, {r:'Пост собрал двести комментариев. Сто из них написала его мама.'}],
+      ['Не обращать внимания', {refl:2}, {r:'Через три месяца кабинет наверху закрылся. На двери осталась записка: «Ушёл в коучинг».'}]]},
+  {c:() => !!EVC, t:'Подарок', x:() => `Клиент по имени ${EVC.t.n} дарит вам часы. Очень дорогие часы. «Это просто благодарность, не обижайте меня».`,
+   o:[['Вежливо отказаться и обсудить на сессии', {eth:3, refl:1}, {c:{tr:-3, pr:-4}, r:'Разговор вышел неловким, но важным: оказалось, клиенту трудно принимать помощь, не расплатившись втройне.'}],
+      ['Принять с благодарностью', {eth:-6, money:50000, conf:3}, {c:{tr:5}, r:'Часы красивые. Каждый раз, глядя на них, вы немного думаете о границах.'}]]},
+  {c:() => !!EVC, t:'Свет отключили', x:() => `Посреди сессии с клиентом по имени ${EVC.t.n} во всём доме гаснет свет. В темноте кто-то шмыгает носом.`,
+   o:[['Продолжить при свете телефона', {intu:2, char:2}, {c:{tr:6, pr:-3}, r:'В темноте клиент рассказал то, о чём молчал полгода. Видимо, так проще, когда на тебя не смотрят.'}],
+      ['Перенести встречу', {fat:-2}, {c:{tr:-3}, r:'Перенесли на четверг. В четверг клиент сказал, что «настрой уже не тот».'}]]},
+  {c:() => S.st.fame > 15, t:'Бартер', x:'Блогер с полумиллионом подписчиков предлагает бартер: бесплатная терапия в обмен на рекламу «моего психолога».',
+   o:[['Согласиться', {fame:9, eth:-5, fat:4}, {r:'Блогер выложил сторис с вашего дивана. Теперь вам пишут сто человек в день, и половина спрашивает, где купить такой диван.'}],
+      ['Отказаться: двойные отношения', {eth:3, refl:1}, {r:'Блогер обиделся и сходил к конкуренту. Через месяц конкурент тоже отказался.'}]]},
+  {c:() => S.month > 2, t:'Дипломница', x:'Студентка психфака просит интервью для диплома на тему «Профессиональная деформация практикующих психологов». «Вы идеально подходите».',
+   o:[['Дать интервью', {refl:3, fat:3, rep:1}, {r:'Через полгода вы нашли себя в приложении к диплому: «Респондент Ц., выраженный цинизм». Обидно, но точно.'}],
+      ['Отказаться', {}, {r:'Студентка нашла другого респондента. Он согласился и опоздал на сорок минут.'}]]},
+  {c:() => S.money > 500000, t:'Курс мечты', x:'Известная школа набирает «Мастерскую для практиков с личным наставником». 300 000 ₽, осталось три места (как и полгода назад).',
+   o:[['Записаться', {money:-300000, know:6, refl:4, conf:3}, {r:'Наставник оказался настоящим. Вы впервые за годы почувствовали себя учеником, и это было приятно.'}],
+      ['Подождать следующего набора', {anx:2}, {r:'Через неделю пришло письмо: «Осталось три места!»'}]]},
+  {c:() => S.fmt === 'priv' && !S.own, t:'Тонкие стены', x:'Соседка по офису жалуется: через стену слышно ваши сессии. «Я теперь знаю про вашего клиента больше, чем про своего мужа».',
+   o:[['Сделать звукоизоляцию за 60 000 ₽', {money:-60000, eth:3}, {r:'Стена стала толстой, а соседка грустной: сериал кончился на самом интересном месте.'}],
+      ['Включать белый шум', {eth:-3, anx:2}, {r:'Белый шум успокаивает клиентов, соседку и почему-то вас. Но с конфиденциальностью так себе.'}]]},
+  {c:() => !!EVC, t:'Справка для суда', x:() => `Клиент по имени ${EVC.t.n} разводится и просит «заключение психолога, что я адекватный, а жена нет». Обещает 30 000 ₽.`,
+   o:[['Объяснить, что вы не судебный эксперт', {eth:4}, {c:{tr:-4}, r:'Клиент расстроился, но через сессию признался: ему важнее было услышать «вы нормальный», чем получить бумажку.'}],
+      ['Написать заключение', {eth:-8, money:30000}, {c:{tr:6}, later:'court', r:'Заключение вышло на три страницы. Особенно убедительна последняя фраза: «Жена неадекватна (со слов клиента)».'}]]},
+  {c:() => S.partner, t:'Годовщина', x:'Завтра годовщина, а у вас пять сессий подряд и супервизия.',
+   o:[['Отменить две сессии', {close:12, money:-20000, rep:-1}, {r:'Ужин был тёплым. Клиенты перенесли встречи без обид. Почти без обид.'}],
+      ['Подарить сертификат на массаж', {close:-6, money:-5000}, {r:'Партнёр поблагодарил и весь вечер смотрел сериал один. Сертификат висит на холодильнике как напоминание.'}]]},
   {c:() => S.month > 6 && S.money > 100000, t:'Налоговая', x:'Налоговая вежливо интересуется, почему самозанятый психолог не выбил чек за последние три сессии.',
    o:[['Выбить все чеки и извиниться', {anx:4, eth:3}, {r:'Инспектор оказалась милой. В конце спросила, нормально ли, что она плачет на работе.'}], ['Нанять бухгалтера за 20 000 ₽', {money:-20000, anx:-4}, {r:'Бухгалтер всё уладил и попросил пару сессий в счёт оплаты. Вы отказались. Наверное.'}]]}
 ];
 // Последствия, которые возвращаются через пару месяцев. L — запись {id, n, ci}.
 const LATER = {
+  court:L => ({t:'Повестка', x:'Вас вызывают в суд: адвокат второй стороны хочет задать пару вопросов о вашем заключении. Пару — это сорок.',
+    o:[['Признать, что вышли за рамки', {eth:5, rep:-4, anx:4}, {r:'Судья кивнул, адвокат расстроился, а вы пообещали себе больше никогда не писать «со слов клиента» в документах.'}], ['Защищать заключение до конца', 'complain']]}),
   fake:L => ({t:'Профи.ру нашёл накрутку', x:'Модераторы заметили пять восторженных отзывов с одного адреса. На вашей странице теперь висит плашка «Подозрение на накрутку».',
     o:[['Признаться и извиниться', {rep:-4, eth:4}, {r:'Плашку сняли через месяц. Честность, как ни странно, тоже собрала лайки.'}], ['Свалить на друзей', {rep:-8, cyn:3}, {r:'Друзья обиделись, плашка осталась. Двойной проигрыш.'}]]}),
   night:L => ({t:'Ночная смена', x:`Теперь ${L.n} пишет вам каждую ночь. Иногда просто «вы не спите?». Вы не спите.`,
@@ -975,7 +1034,11 @@ function storyVerdict(cl) {
 }
 function storyEvent(cl) {
   const s = STORIES[cl.sk], b = s.b[cl.sb], last = cl.sb === s.b.length - 1;
-  return {t:`${s.n}: глава ${cl.sb + 1} из ${s.b.length}`, x:b.x, cl, o:b.o.map(([l, fx, c, good, r, more]) => [l, fx, Object.assign({c, r, story:good ? 2 : 1, last}, more)]).sort(() => Math.random() - .5)};
+  // Верный ход чего-то стоит герою, неверный даёт мелкую выгоду; цена видна на кнопке
+  const h = (cl.sb + s.n.length) % 4;
+  const cost = [{fat:6}, {anx:5}, {money:-12000}, {close:-5, fat:3}][h], perk = [{money:12000}, {fat:-5}, {conf:3, anx:-2}, {money:8000, fat:-3}][h];
+  const add = (a, b) => { const o = {...a}; for (const k in b) o[k] = (o[k] || 0) + b[k]; return o; };
+  return {t:`${s.n}: глава ${cl.sb + 1} из ${s.b.length}`, x:b.x, cl, o:b.o.map(([l, fx, c, good, r, more]) => { const f = add(fx, good ? cost : perk); return [l, f, Object.assign({c, r, story:good ? 2 : 1, last, s:'Для вас: ' + (fxShow(f) || 'без последствий')}, more)]; }).sort(() => Math.random() - .5)};
 }
 
 function fxMood(fx) {
@@ -985,10 +1048,17 @@ function fxMood(fx) {
   if (v('rep') + v('fame') + v('close') + v('money') / 20000 >= 5 || v('anx') <= -4) return 'joy';
   return '';
 }
+// После главы истории в том же месяце может случиться и дилемма
+function afterStory() {
+  EVC = pick(S.clients.filter(c => !c.sk && !c.gone)) || null;
+  const ok = EVENTS.filter(e => e.id !== 'book' && e.c());
+  if (ok.length && Math.random() < .45) return showEvent(pick(ok));
+  finishMonth();
+}
 function evText(x) { return typeof x === 'function' ? x() : x; }
 function showEvent(e) {
   const cl = e.cl || EVC;
-  modal(e.t, `<p>${evText(e.x)}</p>`, e.o.map(([l, fx, more]) => ({l, f:() => {
+  modal(e.t, `<p>${evText(e.x)}</p>`, e.o.map(([l, fx, more]) => ({l, s:more && more.s, f:() => {
     more = more || {};
     let r = '', m = more.m;
     if (fx === 'meet') { S.partner = true; S.st.close = 30; r = 'Человек и правда хороший. И почти не травмированный. ' + ch({lone:-15}); m = 'joy'; }
@@ -1015,7 +1085,7 @@ function showEvent(e) {
       else if (cl.tr <= 0) r += storyEnd(cl, 'coach');
       S.clients = S.clients.filter(c => !c.gone);
     }
-    modal(e.t, `<div class="evr"><span class="ava">${heroImg(m || mood(), 72)}</span><div><p>${r}</p></div></div>`, [{l:'Дальше', f:finishMonth}]);
+    modal(e.t, `<div class="evr"><span class="ava">${heroImg(m || mood(), 72)}</span><div><p>${r}</p></div></div>`, [{l:'Дальше', f:more.story ? afterStory : finishMonth}]);
   }})));
 }
 
@@ -1047,7 +1117,8 @@ function endMonth() {
   L.push(`${cs.rent ? 'Аренда и жизнь' : 'Жизнь'}: ${rub(-(cs.rent + cs.life))}${cs.fam ? `, семья: ${rub(-cs.fam)}` : ''}${cs.mort ? `, ипотека: ${rub(-cs.mort)}` : ''}${tax ? `, налог самозанятого 6%: ${rub(-tax)}` : ''}.`);
   S.money -= cs.sum + tax;
   if (S.month % 12 === 0) L.push(f.rent ? 'Арендодатель предупредил: со следующего месяца аренда дороже на 15%. Цены в магазинах тоже не стоят на месте.' : 'Цены в магазинах растут. Кофе у метро теперь стоит как одна минута вашей сессии.');
-  if (S.school) L.push('Ваша школа: новый поток, ' + ch({money:60000 + st.fame * 500, fame:2, fat:4}));
+  if (S.school) { const sp = 30000 + st.fame * 400; earn(sp); L.push('Ваша школа: новый поток, доход за вычетом аренды зала и зарплаты кураторов ' + ch({money:sp, fame:2, fat:4})); }
+  if (S.car) ch({fat:-3});
   if (st.conf > 60) ch({conf:-3});
   goalCheck(L);
   { const rk = rkIdx(); if (rk > (S.rk || 0)) { S.rk = rk; L.push(`<span class="up">Новое звание: ${RANKS[rk]}! ${RKUP[rk]}</span>`); } }
@@ -1068,7 +1139,7 @@ function endMonth() {
   }
   let n = 2 + Math.floor((st.rep + st.fame) / 50) + f.q + S.ad + (S.price === 0 ? 1 : 0) - (S.price === 2 && st.rep < 40 ? 1 : 0);
   S.ad = 0;
-  S.queue = Array.from({length:Math.max(0, Math.min(4, n))}, newClient);
+  S.queue = []; for (let i = 0; i < Math.max(0, Math.min(4, n)); i++) S.queue.push(newClient());
   const free = storyFree();
   if (free.length && S.clients.filter(c => c.sk).length < 2 && Math.random() < .5) S.queue.unshift(storyClient(pick(free)));
   L.push(`Новых заявок: ${S.queue.length}.`);
@@ -1133,6 +1204,7 @@ function endView() {
   return `<div class="top"><b>Симулятор психолога</b><span>${esc(S.name)}</span><span>Месяц ${S.month}</span></div>
   <div class="wrap"><div class="hero"><div><p class="note">Финал</p><h1>${t}</h1><p>${e.x()}</p>${epi ? `<p>${epi}</p>` : ''}
   ${e.help ? `<div class="help"><b>Психологам тоже нужна помощь, и просить о ней — нормально.</b><p>Если вам сейчас тяжело, поговорите с близкими или позвоните на линию поддержки. Экстренная помощь: 112. Телефоны доверия разных стран: <a href="https://findahelpline.com">findahelpline.com</a>.</p></div>` : ''}
+  ${S.dreams && Object.keys(S.dreams).length ? `<p class="note">Сбылось: ${Object.keys(S.dreams).map(k => DREAMS[k].n.toLowerCase()).join(', ')}.</p>` : ''}
   <p class="note">Деньги: ${rub(S.money)} · Репутация ${st.rep} · Известность ${st.fame} · Опыт ${st.exp} · Выгорание ${st.burn}</p>
   ${S.end === 'silence' ? '' : storiesView()}
   ${endPromo(S.end)}
@@ -1556,6 +1628,7 @@ document.addEventListener('click', e => {
   else if (d.s) startSession(+d.s);
   else if (d.q !== undefined) { S.clients.push(S.queue.splice(+d.q, 1)[0]); cnt('take'); render(); }
   else if (d.a) act(d.a);
+  else if (d.dream) dream(d.dream);
   else if (d.c) play(d.c);
   else if (d.back) { S.clients = S.clients.filter(c => !c.gone); S.view = null; render(); }
   else if (d.end) endMonth();
