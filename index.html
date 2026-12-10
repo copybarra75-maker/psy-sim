@@ -392,7 +392,7 @@ const QUIZ = [
 ];
 
 const FORMATS = {
-  clinic:{n:'Психолог в клинике',d:'Аренды нет, клиентов дают, но клиника берёт 40%.',rent:0,cut:.4,q:1},
+  clinic:{n:'Психолог в клинике',d:'Аренды нет, клиентов дают, но клиника берёт 40% и следит за дисциплиной: два выговора за год — увольнение.',rent:0,cut:.4,q:1},
   priv:{n:'Частная практика',d:'Аренда кабинета 30 000 ₽ в месяц, всё остальное ваше.',rent:30000,cut:0,q:0},
   online:{n:'Онлайн-платформа',d:'Аренда 5 000 ₽, много заявок, комиссия 25%.',rent:5000,cut:.25,q:1}
 };
@@ -553,7 +553,7 @@ const DREAMS = {
   trip:{n:'Отпуск на море', d:'3 слота: −60 Усталость, −25 Выгорание, +Близость', c:250000, s:3, again:12},
   parents:{n:'Ремонт родителям', d:'Мама наконец перестанет спрашивать про Газпром', c:400000},
   charity:{n:'Бесплатная группа', d:'Для тех, кто не может платить: +Репутация, +Этичность, −Цинизм', c:300000},
-  office:{n:'Свой кабинет с видом на парк', d:'Аренды больше нет, +1 заявка каждый месяц, −Тревога каждый месяц, +Репутация', c:500000},
+  office:{n:'Свой кабинет с видом на парк', d:'В частной практике: аренды нет, +1 заявка и −Тревога каждый месяц, +Репутация', c:500000},
   car:{n:'Машина', d:'Каждый месяц −8 Усталость и −3 Тревога, +Самоуверенность', c:500000}
 };
 function dreamOk(k) { const D = DREAMS[k], had = (S.dreams || {})[k]; return (!D.ok || D.ok()) && (had === undefined || (D.again && S.month - had >= D.again)); }
@@ -612,9 +612,77 @@ function goalCheck(L) {
 // Расходы растут: цены (+3% в месяц), аренда раз в год, семья, ипотека; налог самозанятого с дохода
 function costs() {
   const f = FORMATS[S.fmt], life = Math.round(LIFE * (1 + .03 * (S.month - 1)) / 100) * 100;
-  const rent = S.own ? 0 : Math.round(f.rent * Math.pow(1.15, Math.floor((S.month - 1) / 12)) / 100) * 100;
+  const rent = S.own && S.fmt === 'priv' ? 0 : rentOf(S.fmt);
   const fam = S.married ? 15000 : 0, mort = S.mort ? 35000 : 0;
   return {life, rent, fam, mort, sum:life + rent + fam + mort};
+}
+function rentOf(k) { return Math.round(FORMATS[k].rent * Math.pow(1.15, Math.floor((S.month - 1) / 12)) / 100) * 100; }
+
+// Смена места работы по ходу игры: не чаще раза в 3 месяца, 1 слот; у каждого места своя цена входа
+const MOVE_D = {clinic:'Собеседование у главврача: бесплатно, поток пациентов, но 40% клинике', priv:'Залог за кабинет: две аренды вперёд', online:'Анкета, фото у книжной полки и проверка документов: 10 000 ₽'};
+function moveCost(k) { return k === 'priv' ? (S.own ? 0 : rentOf('priv') * 2) : k === 'online' ? 10000 : 0; }
+function moveBlock(k) {
+  if (S.fmtM && S.month - S.fmtM < 3) return `Вы недавно переехали. Сменить место можно с ${S.fmtM + 3}-го месяца`;
+  if (S.slots < 1) return 'Нужен 1 свободный слот';
+  if (k === 'clinic') {
+    if (S.vuz === 'none') return 'Нужен диплом о высшем образовании';
+    if (S.fired && S.month - S.fired < 12) return `После увольнения клиники не берут до ${S.fired + 12}-го месяца`;
+    if (S.st.rep < 15) return 'Клиника берёт с Репутацией от 15';
+    if (S.complaints >= 3) return 'Три жалобы в ассоциации: в клинику не возьмут';
+  }
+  if (S.money < moveCost(k)) return `Не хватает денег: нужно ${rub(moveCost(k))}`;
+  return '';
+}
+function moveModal() {
+  const ks = Object.keys(FORMATS).filter(k => k !== S.fmt);
+  modal('Сменить место работы', `<p>Сейчас: ${FORMATS[S.fmt].n.toLowerCase()}. Переезд занимает 1 слот. ${S.fmt === 'clinic' ? 'Пациенты клиники во многом остаются клинике: за вами уйдёт примерно половина.' : 'Часть клиентов может не пойти за вами.'} Сквозные истории продолжатся на новом месте.</p>`,
+    [...ks.map(k => { const b = moveBlock(k), c = moveCost(k);
+      return {l:FORMATS[k].n, s:b || (k === 'priv' && S.own ? 'В свой кабинет с видом на парк: бесплатно, аренды нет' : MOVE_D[k] + (k === 'priv' ? ` (${rub(c)})` : '')), dis:!!b, f:() => { const r = doMove(k); render(); modal(FORMATS[k].n, `<p>${r}</p>`); }}; }),
+     {l:'Остаться', f:() => render()}]);
+}
+// forced: увольнение или приглашение (без слота и без проверки сроков)
+function doMove(k, forced) {
+  const from = S.fmt, c = moveCost(k);
+  if (!forced) S.slots--;
+  S.money -= c; S.fmt = k; S.fmtM = S.month; S.repr = 0; cnt('move');
+  if (k === 'clinic') S.cmpSeen = S.complaints;
+  let lost = [];
+  for (const cl of S.clients) { if (cl.sk) continue; if (Math.random() > (from === 'clinic' ? .5 : .75)) { cl.gone = 1; lost.push(cl.t.n); } else cl.tr = clamp(cl.tr - 5); }
+  S.clients = S.clients.filter(x => !x.gone);
+  const r = {
+    clinic:() => 'Главврач пожал руку и выдал бейдж. Кабинет на троих, кулер, журнал записи и пациенты, которых не надо искать. ' + ch({anx:-4, conf:-2}),
+    priv:() => S.own ? 'Вы вернулись в свой кабинет с видом на парк. Фикус вас дождался. ' + ch({anx:-3, conf:3}) : 'Вы сняли кабинет, купили два кресла и коробку салфеток. Теперь вы сам' + g('а', '') + ' себе начальник, бухгалтер и уборщица. ' + ch({conf:3, anx:3}) + (c ? `, залог ${rub(-c)}` : ''),
+    online:() => 'Анкета на платформе готова: фото на фоне книжной полки и «работаю с тревогой, выгоранием и смыслом жизни». Главное теперь — хороший интернет. ' + ch({fame:1}) + (c ? `, ${rub(-c)}` : '')
+  }[k]();
+  return r + '. ' + (lost.length ? `<span class="note">Не пошли за вами: ${lost.map(esc).join(', ')}. Остальным нужно привыкнуть к новому месту: Доверие −5.</span>` : S.clients.length ? '<span class="note">Все клиенты пошли за вами, но новому месту доверяют не сразу: Доверие −5.</span>' : '');
+}
+// Клиника следит за дисциплиной: два выговора за год — увольнение
+function clinicCheck(L, missed) {
+  const st = S.st, why = [];
+  if (S.repr && S.month - S.reprM >= 12) { S.repr = 0; L.push('Выговор снят: целый год без нарушений. Главврач даже кивнул вам в коридоре.'); }
+  if (S.fireNow) return;
+  if (S.complaints > (S.cmpSeen || 0)) why.push('жалоба клиента');
+  if (st.eth < 30) why.push('нарушения этики');
+  if (st.burn >= 80) why.push('вы засыпаете на планёрках');
+  if (missed >= 4) why.push('пропущенные приёмы');
+  if (st.rep < 5 && S.month - (S.fmtM || 1) >= 6) why.push('пациенты просят перевести их к другому специалисту');
+  S.cmpSeen = S.complaints;
+  if (!why.length) return;
+  reprimand(why.join(', '), L);
+}
+function reprimand(why, L) {
+  S.repr = (S.repr || 0) + 1; S.reprM = S.month;
+  const t = S.repr >= 2 ? `<span class="warn">Второй выговор за год (${why}). Главврач просит зайти к нему завтра утром.</span>` : `<span class="warn">Выговор от главврача: ${why}. Второй выговор в течение года — увольнение.</span>`;
+  if (S.repr >= 2) S.fireNow = why;
+  if (L) L.push(t);
+  return t;
+}
+function fireEvent(next) {
+  const why = S.fireNow; S.fireNow = 0; S.fired = S.month; S.repr = 0; cnt('fired');
+  const t = ch({rep:-5, anx:12, conf:-6, anger:5});
+  modal('Увольнение', `<p>Главврач долго протирал очки. «В приказе написано: ${esc(why)}. Сами понимаете, мы вынуждены с вами расстаться». Пропуск сдать на вахте до пятницы. ${t}.</p><p class="note">Вернуться в клинику можно будет не раньше чем через год. Куда теперь?</p>`,
+    ['priv', 'online'].map(k => ({l:FORMATS[k].n, s:k === 'priv' && S.money < moveCost(k) ? `Не хватает денег: нужно ${rub(moveCost(k))}` : (k === 'priv' && S.own ? 'В свой кабинет: аренды нет' : MOVE_D[k] + (k === 'priv' ? ` (${rub(moveCost(k))})` : '')), dis:k === 'priv' && S.money < moveCost(k),
+      f:() => { const r = doMove(k, true); modal(FORMATS[k].n, `<p>${r}</p>`, [{l:'Дальше', f:next}]); }})));
 }
 
 function planView() {
@@ -628,11 +696,11 @@ function planView() {
   return `<div class="row"><h2 style="margin:0">Месяц ${S.month}</h2>${slotsView()}<span class="note">Осталось слотов: ${S.slots}</span><span class="tag">${rank()}</span>${S.rec > 0 ? '<span class="tag">Восстановление: 4 слота</span>' : ''}</div>${goalView()}
   <div class="sec"><h3>Ваши клиенты</h3>${cls ? `<div class="clients">${cls}</div>` : '<p class="note">Клиентов пока нет. Возьмите кого-нибудь из очереди.</p>'}</div>
   <div class="sec"><h3>Очередь заявок</h3>${qs ? `<div class="clients">${qs}</div>` : '<p class="note">Заявок нет. Помогут реклама, соцсети и репутация.</p>'}</div>
-  <div class="sec"><h3>Другие дела</h3><div class="acts">${actsNow().map(a => `<button class="btn" data-a="${a.id}" ${S.slots < a.s || S.money < a.c || (a.id === 'ads' && S.ad) ? 'disabled' : ''}><b>${a.n}${['group', 'mentor', 'corp'].includes(a.id) && !(S.cnt || {})[a.id] ? ' <span class="tag st">Новое</span>' : ''}</b><small>${a.d}</small></button>`).join('')}</div></div>${dreamsView()}
+  <div class="sec"><h3>Другие дела</h3><div class="acts">${actsNow().map(a => `<button class="btn" data-a="${a.id}" ${S.slots < a.s || S.money < a.c || (a.id === 'ads' && S.ad) ? 'disabled' : ''}><b>${a.n}${['group', 'mentor', 'corp'].includes(a.id) && !(S.cnt || {})[a.id] ? ' <span class="tag st">Новое</span>' : ''}</b><small>${a.d}</small></button>`).join('')}<button class="btn" data-move="1"><b>Сменить место работы</b><small>сейчас: ${f.n.toLowerCase()}; клиника, свой кабинет или онлайн</small></button></div></div>${dreamsView()}
   <div class="sec row"><label class="fld" style="margin:0">Цена встречи<select id="price">${PRICES.map((p, i) => `<option value="${i}" ${i === S.price ? 'selected' : ''} ${i === 3 && S.st.fame < 60 ? 'disabled' : ''}>${rub(p)}${i === 3 ? (S.st.fame < 60 ? ' (нужна Известность 60)' : ' — звёздная') : ''}</option>`).join('')}</select></label>
   <button class="btn main" data-end="1">Закончить месяц<small>расходы: ${rub(costs().sum)} и налог 6%</small></button>
   ${canRetire ? `<button class="btn" data-retire="1">Закрыть практику<small>${S.married ? 'семья важнее' : 'накоплений хватит'}</small></button>` : ''}</div>
-  <p class="note">${f.n}. ${f.d}</p>`;
+  <p class="note">${f.n}. ${f.d}${S.fmt === 'clinic' && S.repr ? ` <span class="warn">Выговоров: ${S.repr} из 2.</span>` : ''}</p>`;
 }
 
 function sessionView() {
@@ -903,6 +971,13 @@ const EVENTS = [
   {c:() => S.money > 500000, t:'Курс мечты', x:'Известная школа набирает «Мастерскую для практиков с личным наставником». 300 000 ₽, осталось три места (как и полгода назад).',
    o:[['Записаться', {money:-300000, know:6, refl:4, conf:3}, {r:'Наставник оказался настоящим. Вы впервые за годы почувствовали себя учеником, и это было приятно.'}],
       ['Подождать следующего набора', {anx:2}, {r:'Через неделю пришло письмо: «Осталось три места!»'}]]},
+  {c:() => S.fmt === 'clinic' && S.month > 2 && !S.fireNow, t:'План по пациентам', x:'Главврач спустил план: тридцать пациентов в месяц, по двадцать минут на каждого. «Психотерапия — это тоже конвейер, только мягкий».',
+   o:[['Выполнять план', {money:30000, eth:-5, fat:15, cyn:5}, {r:'Вы научились говорить «как вы себя чувствуете?» и «следующий!» на одном выдохе.'}],
+      ['Отказаться: так терапию не ведут', 'reprim'],
+      ['Договориться: план для новичков, глубокая работа для своих', {char:2, fat:6, anger:2}, {r:'Главврач согласился «в порядке исключения». Исключение длится уже третий месяц.'}]]},
+  {c:() => S.fmt !== 'clinic' && S.vuz !== 'none' && S.st.rep >= 40 && S.complaints < 3 && !(S.fired && S.month - S.fired < 12) && !(S.fmtM && S.month - S.fmtM < 3), t:'Зовут в клинику', x:'Звонит главврач частной клиники: «Наслышаны о вас. Возьмём в штат без собеседования: поток пациентов, кулер, бейдж. Комиссия, правда, сорок процентов».',
+   o:[['Перейти в клинику', 'toclinic'],
+      ['Остаться на своём месте', {conf:3}, {r:'«Если передумаете, наш кулер всегда вас ждёт». Приятно, когда тебя ждёт хотя бы кулер.'}]]},
   {c:() => S.fmt === 'priv' && !S.own, t:'Тонкие стены', x:'Соседка по офису жалуется: через стену слышно ваши сессии. «Я теперь знаю про вашего клиента больше, чем про своего мужа».',
    o:[['Сделать звукоизоляцию за 60 000 ₽', {money:-60000, eth:3}, {r:'Стена стала толстой, а соседка грустной: сериал кончился на самом интересном месте.'}],
       ['Включать белый шум', {eth:-3, anx:2}, {r:'Белый шум успокаивает клиентов, соседку и почему-то вас. Но с конфиденциальностью так себе.'}]]},
@@ -1251,6 +1326,8 @@ function showEvent(e) {
     else if (fx === 'mentor1') { cnt('mentor'); earn(26000); r = 'Первая супервизия: вы полчаса слушали про молчащего клиента и наконец сказали: «А вы сами что в этот момент чувствуете?» Она заплакала. Похоже, вы супервизор. ' + ch({money:26000, refl:3, rep:2, conf:3}) + '. <span class="note">Теперь можно брать супервизантов каждый месяц: «Супервизанты» в делах.</span>'; m = 'joy'; }
     else if (fx === 'corp1') { cnt('corp'); const pay = 40000 + S.st.fame * 600; earn(pay); r = 'Два часа вы рисовали с отделом продаж «дерево ценностей». На ветке «зачем» кто-то написал «ипотека». Честно. ' + ch({money:pay, fame:3, cyn:3}) + '. <span class="note">Такие заказы теперь можно брать в делах: «Корпоративный контракт».</span>'; m = 'joy'; }
     else if (fx === 'group1') { cnt('group'); const pay = Math.round(PRICES[S.price] * 10 * (1 - FORMATS[S.fmt].cut)); earn(pay); r = 'Шесть человек в кругу. Через час двое уже договорились вместе ходить на йогу, а один впервые сказал «мне страшно» вслух. ' + ch({money:pay, fame:2, fat:6}) + '. <span class="note">Группу можно вести каждый месяц: «Групповая терапия» в делах.</span>'; m = 'joy'; }
+    else if (fx === 'reprim') { r = 'Главврач поджал губы и что-то записал. ' + reprimand('отказ выполнять план') + ' ' + ch({eth:4, anger:3}); m = 'anx'; }
+    else if (fx === 'toclinic') { r = doMove('clinic', true); m = 'joy'; }
     else if (fx === 'cover') { S.queue.push(newClient(), newClient()); r = 'В очереди два новых клиента. Коллега обещал привезти магнитик. ' + ch({fat:4, rep:2}); }
     else { const t = ch(fx); r = more.r ? more.r + (t ? ` <span class="note">${t}.</span>` : '') : t || 'Ничего не изменилось. Иногда это лучший исход.'; if (m === undefined) m = fxMood(fx); }
     if (more.c && cl && !cl.gone) {
@@ -1292,7 +1369,7 @@ function monthEvent() {
 }
 
 function endMonth() {
-  const st = S.st, f = FORMATS[S.fmt], L = [];
+  const st = S.st, f = FORMATS[S.fmt], L = [], missed = S.clients.filter(c => !c.seen).length;
   for (const c of S.clients) if (!c.seen) { c.tr = clamp(c.tr - 12); L.push(`${c.t.n} обижается, что вы пропали: Доверие −12.`); if (c.tr <= 0) { if (c.sk) L.push(storyEnd(c, 'coach')); else { c.gone = 1; L.push(`${c.t.n} уходит к другому психологу. ` + ch({rep:-3})); } } }
   S.clients = S.clients.filter(c => !c.gone);
   const cs = costs(), tax = Math.round((S.inc || 0) * .06); S.inc = 0;
@@ -1303,7 +1380,8 @@ function endMonth() {
   if (S.car) ch({fat:-8, anx:-3});
   if (S.st.anger > 40) ch({anger:-2});
   if (S.st.anger > 65 || S.st.cyn > 65) L.push('<span class="warn">Гнев или Цинизм на пределе: после провала клиент может пожаловаться. Помогут отдых, супервизия и личная терапия.</span>');
-  if (S.own) ch({anx:-2});
+  if (S.own && S.fmt === 'priv') ch({anx:-2});
+  if (S.fmt === 'clinic') clinicCheck(L, missed);
   if (st.conf > 60) ch({conf:-3});
   if (S.rec > 0) { S.rec--; L.push('Восстановление: меньше клиентов, больше сна. ' + ch({burn:-10, anx:-8, fat:-12, lone:-3})); }
   goalCheck(L);
@@ -1325,14 +1403,14 @@ function endMonth() {
     if (st[k] > 75 && !S.warned[k]) { S.warned[k] = 1; S.warns++; S.firstWarn = S.firstWarn || S.month; L.push(`<span class="warn">Тревожный знак: ${txt}</span>`); }
     if (st[k] < 60) S.warned[k] = 0;
   }
-  let n = 2 + Math.floor((st.rep + st.fame) / 50) + f.q + S.ad + (S.own ? 1 : 0) + (S.price === 0 ? 1 : 0) - (S.price === 2 && st.rep < 40 ? 1 : 0) - (S.price === 3 ? 1 : 0);
+  let n = 2 + Math.floor((st.rep + st.fame) / 50) + f.q + S.ad + (S.own && S.fmt === 'priv' ? 1 : 0) + (S.price === 0 ? 1 : 0) - (S.price === 2 && st.rep < 40 ? 1 : 0) - (S.price === 3 ? 1 : 0);
   S.ad = 0;
   S.queue = []; for (let i = 0; i < Math.max(0, Math.min(4, n)); i++) S.queue.push(newClient());
   if (rkIdx() >= 1 && Math.random() < .35) { const b = newClient(); b.boss = 1; b.pr = clamp(b.pr + 15); b.rs += 12; S.queue.unshift(b); }
   const free = storyFree();
   if (free.length && S.clients.filter(c => c.sk).length < 2 && Math.random() < .5) S.queue.unshift(storyClient(pick(free)));
   L.push(`Новых заявок: ${S.queue.length}.`);
-  modal(`Итоги месяца ${S.month}`, `<ul>${L.map(x => `<li>${x}</li>`).join('')}</ul>${monthPromo()}`, [{l:'Дальше', f:monthEvent}]);
+  modal(`Итоги месяца ${S.month}`, `<ul>${L.map(x => `<li>${x}</li>`).join('')}</ul>${monthPromo()}`, [{l:'Дальше', f:() => S.fireNow ? fireEvent(monthEvent) : monthEvent()}]);
 }
 
 // Перед тяжёлым финалом — «последний шанс»: близкий человек замечает, что с вами что-то не так
@@ -1342,6 +1420,7 @@ const LASTCHANCE = () => ({t:'Звонок', x:`Вечером звонит ${S.
      [`«Всё нормально, просто устал${g('а', '')}»`, {lone:5}, {r:'Трубку положили. Тишина в квартире стала ещё громче.', m:'tired'}]]});
 function finishMonth() {
   const st = S.st;
+  if (S.fireNow) return fireEvent(finishMonth);
   if (S.firstWarn && S.month - S.firstWarn >= 2 && (st.burn >= 90 || st.anx >= 90) && !S.lc) { S.lc = S.month; return showEvent(LASTCHANCE()); }
   const id = checkEnd();
   if (id) return endGame(id);
@@ -1611,7 +1690,7 @@ function createView() {
   }
   return head + `<div class="panel" style="max-width:760px"><p class="note">Этап 3. Старт практики</p><h2>Где начнёте работать?</h2>
     ${Object.entries(FORMATS).map(([k, f]) => { const no = k === 'clinic' && S.vuz === 'none'; return `<button class="btn opt ${S.fmt === k ? 'on' : ''}" data-fmt="${k}" ${no ? 'disabled' : ''}><b>${f.n}</b><small>${no ? 'Нужен диплом о высшем образовании' : f.d}</small></button>`; }).join('')}
-    <p class="note">На старте: ${rub(S.money)}</p>
+    <p class="note">На старте: ${rub(S.money)}. Место работы можно сменить позже, по ходу игры.</p>
     <button class="btn main" data-go="1">Открыть практику</button></div></div>`;
 }
 
@@ -1637,7 +1716,7 @@ function startGame() {
 function modal(title, html, btns) {
   btns = btns || [{l:'Понятно', f:() => { closeModal(); render(); }}];
   Q = btns;
-  $('#ov').innerHTML = `<div class="ov" role="dialog" aria-modal="true"><div class="mod"><h2>${title}</h2>${html}${btns.map((b, i) => `<button class="btn opt ${i === 0 ? 'main' : ''}" data-m="${i}">${b.l}${b.s ? `<small>${b.s}</small>` : ''}</button>`).join('')}</div></div>`;
+  $('#ov').innerHTML = `<div class="ov" role="dialog" aria-modal="true"><div class="mod"><h2>${title}</h2>${html}${btns.map((b, i) => `<button class="btn opt ${i === 0 ? 'main' : ''}" data-m="${i}" ${b.dis ? 'disabled' : ''}>${b.l}${b.s ? `<small>${b.s}</small>` : ''}</button>`).join('')}</div></div>`;
   $('#ov [data-m]').focus();
 }
 function closeModal() { $('#ov').innerHTML = ''; }
@@ -1897,6 +1976,7 @@ document.addEventListener('click', e => {
   else if (d.q !== undefined) { S.clients.push(S.queue.splice(+d.q, 1)[0]); cnt('take'); render(); }
   else if (d.a) act(d.a);
   else if (d.dream) dream(d.dream);
+  else if (d.move) moveModal();
   else if (d.c) play(d.c);
   else if (d.back) { S.clients = S.clients.filter(c => !c.gone); S.view = null; render(); }
   else if (d.end) endMonth();
