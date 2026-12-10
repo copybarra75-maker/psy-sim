@@ -90,7 +90,7 @@ button,select,input{font:inherit;font-size:16px}
 .mod{background:var(--card);color:var(--ink);border-radius:16px;max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:22px}
 .mod ul{padding-left:20px}.mod li{margin:3px 0}
 .opt{display:block;width:100%;margin:8px 0}
-.warn{color:var(--red);font-weight:500}.up{color:var(--teal,#2d7d7a);font-weight:600}
+.warn{color:var(--red);font-weight:500}.gall{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tag.lock{opacity:.6;font-style:italic}.up{color:var(--teal,#2d7d7a);font-weight:600}
 .goal{border:2px dashed var(--mus,#e2a52b);border-radius:12px;padding:10px 14px;margin:10px 0}.goal small{display:block;color:var(--mut)}
 .fld{display:grid;gap:6px;margin:12px 0}.fld input,.fld select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px}
 .seg{display:flex;flex-wrap:wrap;gap:8px}.btn.on{background:var(--plum);color:#fff;border-color:var(--plum)}
@@ -1316,6 +1316,7 @@ function finishMonth() {
   const id = checkEnd();
   if (id) return endGame(id);
   S.month++; S.slots = S.rec > 0 ? 4 : SLOTS; S.home = false;
+  if (S.month % 6 === 0) stat('month');
   S.clients.forEach(c => c.seen = false);
   closeModal(); render();
 }
@@ -1370,7 +1371,32 @@ function storiesView() {
   if (!S.stories.length) return `<p class="note">Истории клиентов: не раскрыта ни одна из ${n}. В следующий раз возьмите в работу клиентов со звёздочкой.</p>`;
   return `<div class="tip" style="margin-bottom:14px"><b>Истории ваших клиентов</b><p>${S.stories.map(s => `${STORIES[s.k].n}: ${sendLbl(s.k, s.e).toLowerCase()}`).join(' · ')}</p>${left ? `<p class="note">Ещё ${left} из ${n} историй остались нераскрытыми.</p>` : ''}</div>`;
 }
-function endGame(id) { S.stage = 'end'; S.end = id; closeModal(); render(); window.scrollTo(0, 0); }
+// ---------- Анонимная статистика: без имени, почты и аккаунта; только ход партии ----------
+// Пишет в таблицу game_stats (supabase/schema.sql): старт, вехи 6/12/18/24/30 месяцев, финал.
+function stat(kind) {
+  if (!CFG.supabaseUrl || !CFG.supabaseKey || CFG.stats === false || /^(localhost|127\.|0\.0\.0\.0)/.test(location.hostname)) return;
+  if (!S.gid) S.gid = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()).slice(0, 36);
+  const row = {kind, game:S.gid, month:S.month, ending:kind === 'end' ? S.end : null, dir:S.dir || null, fmt:S.fmt || null, age:S.age || null, sex:S.sex || null,
+    price:S.price, money:Math.max(-2e9, Math.min(2e9, Math.round(S.money || 0))), stories:(S.stories || []).length, ver:STAT_V};
+  try { fetch(CFG.supabaseUrl + '/rest/v1/game_stats', {method:'POST', keepalive:true, headers:{apikey:CFG.supabaseKey, 'Content-Type':'application/json', Prefer:'return=minimal'}, body:JSON.stringify(row)}).catch(() => {}); } catch (e) {}
+}
+const STAT_V = '2026-12-10';
+// ---------- Галерея финалов: какие уже открыты в этом браузере ----------
+// «Тишину» в галерею не включаем: её нельзя превращать в цель для коллекции.
+const ENDS_KEY = 'psy-sim-ends';
+const ENDHINT = {license:'три жалобы — и до свидания', patient:'не берегли себя слишком долго', quit:'три месяца в минусе', retire:'семья или три миллиона, после 30 месяца',
+  guru:'слава, репутация и книга', scandal:'слава без этики', school:'своя школа или большие знания и деньги', wise:'репутация, этика, близкие и пять прорывов',
+  year:'репутация почти 100', mentor:'растить супервизантов', harbor:'все пять мечт и ни капли выгорания', happy:'спокойствие, близкие, без выгорания',
+  conveyor:'много денег и никого рядом', seller:'деньги без этики и репутации', folk:'полтора года по самой низкой цене', student:'восемь дипломов', usual:'просто доработать до конца'};
+const endsSeen = () => { try { return JSON.parse(localStorage.getItem(ENDS_KEY)) || []; } catch (e) { return []; } };
+function endsAdd(id) { if (id === 'silence') return; const a = endsSeen(); if (!a.includes(id)) { a.push(id); try { localStorage.setItem(ENDS_KEY, JSON.stringify(a)); } catch (e) {} } }
+function galleryView() {
+  const all = Object.keys(ENDS).filter(k => k !== 'silence'), seen = endsSeen().filter(k => all.includes(k));
+  const nm = k => { const t = ENDS[k].t; return typeof t === 'function' ? t() : t; };
+  return `<div class="tip gal" style="margin-bottom:14px"><b>Открыто финалов: ${seen.length} из ${all.length}</b><div class="gall">${all.map(k => seen.includes(k)
+    ? `<span class="tag ${k === S.end ? 'st' : ''}">${nm(k)}</span>` : `<span class="tag lock" title="${ENDHINT[k] || ''}">??? · ${ENDHINT[k] || ''}</span>`).join('')}</div></div>`;
+}
+function endGame(id) { S.stage = 'end'; S.end = id; endsAdd(id); stat('end'); closeModal(); render(); window.scrollTo(0, 0); }
 
 // Эпилог: метод, мечты, книга, школа — чтобы похожие финалы читались по-разному
 const DREPI = {trip:'Каждое лето вы уезжаете к морю и выключаете телефон. Клиенты знают и терпят.',
@@ -1418,6 +1444,7 @@ function endView() {
   <p class="note">Деньги: ${rub(S.money)} · Репутация ${st.rep} · Известность ${st.fame} · Опыт ${st.exp} · Выгорание ${st.burn}</p>
   ${S.end === 'silence' ? '' : storiesView()}
   ${nearView()}
+  ${S.end === 'silence' ? '' : galleryView()}
   ${endPromo(S.end)}
   <button class="btn main" data-restart="1">Играть заново</button></div>${S.end === 'silence' ? `<div class="scene">${scene(null)}</div>` : `<div class="port">${heroImg(S.end === 'patient' ? 'tired' : 'joy')}</div>`}</div></div>`;
 }
@@ -1574,7 +1601,7 @@ function startGame() {
   ch({fat:-Math.round(S.st.fat / 2)});
   S.queue = [storyClient(pick(storyFree())), newClient(), newClient()];
   S.cnt = {}; S.rk = rkIdx(); syncDeck(); newGoal(1);
-  S.stage = 'game'; render();
+  S.stage = 'game'; S.gid = ''; stat('start'); render();
 }
 
 function modal(title, html, btns) {

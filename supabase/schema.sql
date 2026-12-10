@@ -91,3 +91,29 @@ revoke execute on function public.profiles_stamp() from public, anon, authentica
 -- На будущее (подписка): права доступа держать в отдельной таблице, например
 -- public.entitlements(user_id, plan, valid_until), которую пишет только сервер
 -- (вебхук платёжки с secret-ключом), а игрокам разрешено только читать свою строку.
+
+-- ---------- Анонимная статистика партий ----------
+-- Без имени, почты и user_id: только ход партии. Игра может лишь добавлять строки,
+-- читать их может только владелец проекта (в Table Editor или SQL Editor).
+create table if not exists public.game_stats (
+  id         uuid        primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  kind       text        not null check (kind in ('start', 'month', 'end')),
+  game       text        not null check (length(game) <= 40),  -- случайный номер партии
+  month      smallint    check (month between 0 and 100),
+  ending     text        check (length(ending) <= 20),
+  dir        text        check (length(dir) <= 12),
+  fmt        text        check (length(fmt) <= 12),
+  age        text        check (length(age) <= 12),
+  sex        text        check (length(sex) <= 4),
+  price      smallint    check (price between 0 and 9),
+  money      bigint,
+  stories    smallint    check (stories between 0 and 50),
+  ver        text        check (length(ver) <= 20)
+);
+
+alter table public.game_stats enable row level security;
+drop policy if exists "game_stats: insert" on public.game_stats;
+create policy "game_stats: insert" on public.game_stats for insert to anon, authenticated with check (true);
+revoke all on public.game_stats from anon, authenticated;
+grant insert on public.game_stats to anon, authenticated;
