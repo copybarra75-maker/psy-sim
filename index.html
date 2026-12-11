@@ -114,6 +114,7 @@ button,select,input{font:inherit;font-size:16px}
 .pet:focus-visible{outline:3px solid var(--mus);outline-offset:3px}
 .ava.pa img{transform:none}.opt .pk{float:left;width:44px;height:44px;border-radius:50%;margin:0 12px 0 0;background:#fff}.petc{display:flex;gap:10px;align-items:center;margin:10px 0}.petc .ava{width:64px;height:64px}
 .pf{margin-bottom:14px}.pf img{display:block;width:100%;height:auto;border-radius:12px;background:#fff}
+.lvst{text-align:center;line-height:1;margin:8px 0 0}.lvst .big{color:#f2b705;font-size:30px;letter-spacing:3px;text-shadow:0 1px 0 #a87a00}.lvst .sm i{font-style:normal;font-size:17px;color:transparent;-webkit-text-stroke:1.2px #c9a227;margin:0 2px}.lvst .sm i.on{color:#f2c230;-webkit-text-stroke:1.2px #b8860b}
 .pf p{margin:8px 0 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .bub .ava{width:34px;height:34px;float:left;margin:0 8px 0 0;border:0}
 .port{border-radius:14px;overflow:hidden;background:#fff;max-width:420px;justify-self:center}.port img{display:block;width:100%;height:auto}
@@ -723,9 +724,14 @@ function sideBox() {
   return `<details class="side panel" id="side" ${open ? 'open' : ''}><summary>Все качества и шкалы</summary>${sideView()}</details>`;
 }
 document.addEventListener('toggle', e => { if (e.target.id === 'side' && matchMedia('(max-width:860px)').matches) window.sideOpen = e.target.open; }, true);
+// Уровень стажа звёздами под портретом: 5 маленьких на уровень, каждые 5 уровней — большая звезда сверху
+function lvStars() {
+  const L = xpLevel(xpTotal()) + 1, big = Math.floor(L / 5), sm = L % 5, top = L >= XPLV.length;
+  return `<div class="lvst" title="Уровень стажа ${L}: ${XPLV[L - 1]}" aria-label="Уровень стажа ${L} из ${XPLV.length}">${big ? `<div class="big">${'★'.repeat(big)}</div>` : ''}${top ? '' : `<div class="sm">${Array.from({length:5}, (_, i) => `<i class="${i < sm ? 'on' : ''}">★</i>`).join('')}</div>`}</div>`;
+}
 function sideView() {
   const m = mood();
-  return `<div class="pf${xpHas(20) ? ' gold' : ''}">${heroImg(m)}<p><b>${esc(S.name)}</b><span class="tag">${rank()}</span><span class="note">${MOODS[m]}</span></p></div>
+  return `<div class="pf${xpHas(20) ? ' gold' : ''}">${heroImg(m)}${lvStars()}<p><b>${esc(S.name)}</b><span class="tag">${rank()}</span><span class="note">${MOODS[m]}</span></p></div>
   <h3>Светлые качества</h3>${POS.map(k => bar(k, '')).join('')}
   <h3>Тёмные стороны</h3>${NEG.map(k => bar(k, 'neg')).join('')}
   <h3>Мир вокруг</h3>${RES.map(k => bar(k, 'rs')).join('')}
