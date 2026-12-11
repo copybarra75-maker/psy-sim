@@ -95,7 +95,7 @@ button,select,input{font:inherit;font-size:16px}
 .mod{background:var(--card);color:var(--ink);border-radius:16px;max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:22px}
 .mod ul{padding-left:20px}.mod li{margin:3px 0}
 .opt{display:block;width:100%;margin:8px 0}
-.warn{color:var(--red);font-weight:500}.gall{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tag.lock{opacity:.6;font-style:italic}.xpb{height:8px;border-radius:4px;background:rgba(0,0,0,.08);overflow:hidden;margin:6px 0 2px}.xpb span{display:block;height:100%;background:var(--teal,#2d7d7a)}.xps{margin:10px 0}.up{color:var(--teal,#2d7d7a);font-weight:600}
+.warn{color:var(--red);font-weight:500}.gall{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tag.lock{opacity:.6;font-style:italic}.xpb{height:8px;border-radius:4px;background:rgba(0,0,0,.08);overflow:hidden;margin:6px 0 2px}.xpb span{display:block;height:100%;background:var(--teal,#2d7d7a)}.xps{margin:10px 0}.ava.gold img{box-shadow:0 0 0 3px #d4a72c;border-radius:50%}.pf.gold img{box-shadow:0 0 0 4px #d4a72c}.up{color:var(--teal,#2d7d7a);font-weight:600}
 .goal{border:2px dashed var(--mus,#e2a52b);border-radius:12px;padding:10px 14px;margin:10px 0}.goal small{display:block;color:var(--mut)}
 .fld{display:grid;gap:6px;margin:12px 0}.fld input,.fld select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px}
 .seg{display:flex;flex-wrap:wrap;gap:8px}.btn.on{background:var(--plum);color:#fff;border-color:var(--plum)}
@@ -466,7 +466,7 @@ function chance(card, cl) {
   return Math.max(5, Math.min(95, Math.round(c)));
 }
 function chanceLbl(c) {
-  if (S.st.refl >= 50) return `<span class="${c < 35 ? 'lo' : c < 65 ? 'mid' : 'hi'}">${c}%</span>`;
+  if (S.st.refl >= 50 || xpHas(3)) return `<span class="${c < 35 ? 'lo' : c < 65 ? 'mid' : 'hi'}">${c}%</span>`;
   return c < 35 ? '<span class="lo">Шанс низкий</span>' : c < 65 ? '<span class="mid">Шанс средний</span>' : '<span class="hi">Шанс высокий</span>';
 }
 
@@ -504,7 +504,7 @@ function draw() {
   const app = $('#app');
   if (S.stage === 'create') { app.innerHTML = createView(); return; }
   if (S.stage === 'end') { app.innerHTML = endView(); return; }
-  app.innerHTML = `<div class="top"><b>Симулятор жизни психолога</b><span class="ava" title="${MOODS[mood()]}">${heroImg(undefined, 40)}</span><span class="who">${esc(S.name)}, ${DIRS[S.dir].n}</span><span>Месяц ${S.month} из ${MAXM}</span><span>${rub(S.money)}</span><a class="pzl" href="${LINKS.pz.u}" target="_blank" rel="noopener">Полезности ↗</a>${miniView()}</div>
+  app.innerHTML = `<div class="top"><b>Симулятор жизни психолога</b><span class="ava${xpHas(20) ? ' gold' : ''}" title="${MOODS[mood()]}">${heroImg(undefined, 40)}</span><span class="who">${esc(S.name)}, ${DIRS[S.dir].n}</span><span>Месяц ${S.month} из ${MAXM}</span><span>${rub(S.money)}</span><a class="pzl" href="${LINKS.pz.u}" target="_blank" rel="noopener">Полезности ↗</a>${miniView()}</div>
   <div class="wrap"><div class="grid">${sideBox()}<main>${S.view ? sessionView() : planView()}</main></div></div>`;
 }
 
@@ -519,7 +519,7 @@ function sideBox() {
 document.addEventListener('toggle', e => { if (e.target.id === 'side' && matchMedia('(max-width:860px)').matches) window.sideOpen = e.target.open; }, true);
 function sideView() {
   const m = mood();
-  return `<div class="pf">${heroImg(m)}<p><b>${esc(S.name)}</b><span class="tag">${rank()}</span><span class="note">${MOODS[m]}</span></p></div>
+  return `<div class="pf${xpHas(20) ? ' gold' : ''}">${heroImg(m)}<p><b>${esc(S.name)}</b><span class="tag">${rank()}</span><span class="note">${MOODS[m]}</span></p></div>
   <h3>Светлые качества</h3>${POS.map(k => bar(k, '')).join('')}
   <h3>Тёмные стороны</h3>${NEG.map(k => bar(k, 'neg')).join('')}
   <h3>Мир вокруг</h3>${RES.map(k => bar(k, 'rs')).join('')}
@@ -529,7 +529,7 @@ function sideView() {
   ${linkCard('pz')}`;
 }
 
-function slotsView() { return `<span class="slots" aria-label="Слотов: ${S.slots}">${Array.from({length:SLOTS}, (_, i) => `<i class="${i < S.slots ? '' : 'u'}"></i>`).join('')}</span>`; }
+function slotsView() { return `<span class="slots" aria-label="Слотов: ${S.slots}">${Array.from({length:Math.max(SLOTS, S.slots)}, (_, i) => `<i class="${i < S.slots ? '' : 'u'}"></i>`).join('')}</span>`; }
 
 const ACTS = [
   {id:'rest',n:'Отдых',d:'1 слот: −25 Усталость, −5 Тревога, −4 Гнев',s:1,c:0},
@@ -1820,17 +1820,38 @@ function xpBar(x) {
   const pct = top ? 100 : Math.round((x - lo) / (hi - lo) * 100);
   return `<div class="xpb"><span style="width:${pct}%"></span></div><small class="note">${top ? 'Максимальный уровень' : `До уровня ${n + 2}: ${hi - x} стажа`}</small>`;
 }
+// Награды за уровни: действуют в каждой новой партии, начиная с этого уровня (номер уровня = индекс + 1)
+const XPRW = [
+  {lv:2, t:'+20 000 ₽ на старте'},
+  {lv:3, t:'шанс техник виден в процентах с первого дня'},
+  {lv:4, t:'+1 месяц на учёбу перед практикой'},
+  {lv:5, t:'+1 заявка в очереди на старте'},
+  {lv:6, t:'ещё +30 000 ₽ на старте'},
+  {lv:7, t:'«Психообразование» в колоде с первого дня'},
+  {lv:8, t:'Репутация +5 на старте'},
+  {lv:9, t:'лишний слот в первом месяце практики'},
+  {lv:10, t:'котёнок у подъезда: кошка Юнг живёт с вами с самого начала'},
+  {lv:12, t:'ещё +50 000 ₽ на старте'},
+  {lv:14, t:'Эмпатия +5 на старте'},
+  {lv:16, t:'Знания +5 на старте'},
+  {lv:18, t:'Опыт +5 на старте'},
+  {lv:20, t:'золотая рамка портрета: вас узнают в лицо'}];
+// Уровень, с которым начата партия, фиксируется при выборе направления, чтобы награды не менялись посреди игры
+const xpHas = lv => (S.plv || 0) + 1 >= lv;
 function xpView() {
   const g = S.xpG; if (!g) return '';
   const x = g.was + g.sum, n = xpLevel(x), up = n > xpLevel(g.was);
   return `<div class="tip" style="margin-bottom:14px"><b>Стаж: +${g.sum}</b><p class="note">${g.r.map(i => `${i.l} (+${i.v})`).join(' · ')}</p>
     ${up ? `<p class="up">Новый уровень игрока: ${n + 1}, «${XPLV[n]}»!</p>` : `<p>Уровень игрока ${n + 1}: «${XPLV[n]}»</p>`}${xpBar(x)}
+    ${(() => { const o = XPRW.filter(r => r.lv > xpLevel(g.was) + 1 && r.lv <= n + 1); return o.length ? `<p class="up">Открыто для следующих партий: ${o.map(r => r.t).join('; ')}.</p>` : ''; })()}
+    ${(() => { const nx = XPRW.find(r => r.lv > n + 1); return nx ? `<p class="note">Следующая награда на уровне ${nx.lv}: ${nx.t}.</p>` : ''; })()}
     <p class="note">Стаж копится от партии к партии и не сгорает, даже если герой разорился.</p></div>`;
 }
 function xpStart() {
   const x = xpTotal(), n = xpLevel(x);
   if (!x) return '<p class="note">Каждая партия добавляет стаж. Он копится от игры к игре и повышает ваш уровень игрока.</p>';
-  return `<div class="tip xps"><b>Уровень игрока ${n + 1}: «${XPLV[n]}»</b>${xpBar(x)}</div>`;
+  const has = XPRW.filter(r => r.lv <= n + 1), nx = XPRW.find(r => r.lv > n + 1);
+  return `<div class="tip xps"><b>Уровень игрока ${n + 1}: «${XPLV[n]}»</b>${xpBar(x)}${has.length ? `<p class="note">Бонусы в этой партии: ${has.map(r => r.t).join('; ')}.</p>` : ''}${nx ? `<p class="note">Следующая награда на уровне ${nx.lv}: ${nx.t}.</p>` : ''}</div>`;
 }
 function endGame(id) { S.stage = 'end'; S.end = id; xpAward(id, id !== 'silence' && !endsSeen().includes(id)); endsAdd(id); stat('end'); closeModal(); render(); window.scrollTo(0, 0); }
 
@@ -2029,6 +2050,11 @@ function toEdu(d) {
   S.dir = d; S.step = 3;
   S.money = ({young:200000, mid:300000, old:400000})[S.age];
   if (S.age === 'old') ch({exp:20, fat:5});
+  // Награды стажа (уровень игрока на момент старта)
+  if (S.plv === undefined) S.plv = xpLevel(xpTotal());
+  S.money += (xpHas(2) ? 20000 : 0) + (xpHas(6) ? 30000 : 0) + (xpHas(12) ? 50000 : 0);
+  if (xpHas(4) && !S.xpU) { S.units++; S.xpU = 1; }
+  S.st.emp += xpHas(14) ? 5 : 0; S.st.know += xpHas(16) ? 5 : 0; S.st.exp += xpHas(18) ? 5 : 0;
   ch(DIRS[d].m);
   S.lv = {}; S.xp = {};
   S.deck = CARDS.filter(c => c.d === 'base' && !c.rk).map(c => c.id);
@@ -2040,6 +2066,11 @@ function startGame() {
   if (!(S.dir in S.lv)) { S.lv[S.dir] = 0; S.xp[S.dir] = 0; }
   ch({fat:-Math.round(S.st.fat / 2)});
   S.queue = [storyClient(pick(storyFree())), newClient(), newClient()];
+  if (xpHas(5)) S.queue.push(newClient());
+  if (xpHas(7) && !S.deck.includes('psyed')) S.deck.push('psyed');
+  if (xpHas(8)) S.st.rep += 5;
+  if (xpHas(9)) S.slots = SLOTS + 1;
+  if (xpHas(10) && !S.pet) S.pet = {k:'cat', img:'cat1', name:'Юнг', m:1};
   S.cnt = {}; S.rk = rkIdx(); syncDeck(); newGoal(1);
   S.stage = 'game'; S.gid = ''; stat('start'); render();
 }
