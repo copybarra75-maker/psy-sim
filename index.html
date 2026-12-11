@@ -114,6 +114,7 @@ button,select,input{font:inherit;font-size:16px}
 .pet:focus-visible{outline:3px solid var(--mus);outline-offset:3px}
 .ava.pa img{transform:none}.opt .pk{float:left;width:44px;height:44px;border-radius:50%;margin:0 12px 0 0;background:#fff}.petc{display:flex;gap:10px;align-items:center;margin:10px 0}.petc .ava{width:64px;height:64px}
 .pf{margin-bottom:14px}.pf img{display:block;width:100%;height:auto;border-radius:12px;background:#fff}
+.pfm{text-align:center;font-weight:700;font-size:20px;margin:6px 0 0;color:var(--ink)}.pfm.neg{color:var(--red)}
 .lvst{text-align:center;line-height:1;margin:8px 0 0}.lvst .big{color:#f2b705;font-size:30px;letter-spacing:3px;text-shadow:0 1px 0 #a87a00}.lvst .sm i{font-style:normal;font-size:17px;color:transparent;-webkit-text-stroke:1.2px #c9a227;margin:0 2px}.lvst .sm i.on{color:#f2c230;-webkit-text-stroke:1.2px #b8860b}
 .pf p{margin:8px 0 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .bub .ava{width:34px;height:34px;float:left;margin:0 8px 0 0;border:0}
@@ -731,12 +732,12 @@ function lvStars() {
 }
 function sideView() {
   const m = mood();
-  return `<div class="pf${xpHas(20) ? ' gold' : ''}">${heroImg(m)}${lvStars()}<p><b>${esc(S.name)}</b><span class="tag">${rank()}</span><span class="note">${MOODS[m]}</span></p></div>
+  return `<div class="pf${xpHas(20) ? ' gold' : ''}">${heroImg(m)}${lvStars()}<div class="pfm${S.money < 0 ? ' neg' : ''}" title="Баланс">${rub(S.money)}</div><p><b>${esc(S.name)}</b><span class="tag">${rank()}</span><span class="note">${MOODS[m]}</span></p></div>
   <h3>Светлые качества</h3>${POS.map(k => bar(k, '')).join('')}
   <h3>Тёмные стороны</h3>${NEG.map(k => bar(k, 'neg')).join('')}
   <h3>Мир вокруг</h3>${RES.map(k => bar(k, 'rs')).join('')}
   <p class="note">Направления: ${Object.keys(S.lv).map(d => `<span class="tag">${DIRS[d].n}, ур. ${S.lv[d]}</span>`).join(' ')}</p>
-  ${S.pet ? `<div class="petc"><span class="ava pa">${petImg(S.pet.img, 56)}</span><span><b>${esc(S.pet.name)}</b><br><small class="note">${PETS[S.pet.k].n.toLowerCase()}, с ${S.pet.m}-го месяца</small></span></div>` : ''}
+  ${pets().sort((a, b) => a.m - b.m).map(p => `<div class="petc"><span class="ava pa">${petImg(p.img, 56)}</span><span><b>${esc(p.name)}</b><br><small class="note">${PETS[p.k].n.toLowerCase()}, с ${p.m}-го месяца${p.jung ? ', кормится сам' : ''}</small></span></div>`).join('')}
   <p class="note">${famStatus()}${S.book ? ` · пишет книгу (${S.bookP || 0}%)` : S.bookDone ? ' · автор книги' : ''}${S.complaints ? ' · жалоб: ' + S.complaints : ''}</p>
   ${linkCard('pz')}`;
 }
@@ -826,7 +827,7 @@ function goalCheck(L) {
 function costs() {
   const f = FORMATS[S.fmt], life = Math.round(LIFE * (1 + .03 * (S.month - 1)) / 100) * 100;
   const rent = S.own && S.fmt === 'priv' ? 0 : rentOf(S.fmt);
-  const fam = S.married ? 15000 : 0, mort = S.mort ? 35000 : 0, pet = S.pet ? PETS[S.pet.k].m : 0, kid = S.kid ? 12000 : S.preg ? 5000 : 0;
+  const fam = S.married ? 15000 : 0, mort = S.mort ? 35000 : 0, pet = pets().reduce((a, p) => a + (p.jung ? 0 : PETS[p.k].m), 0), kid = S.kid ? 12000 : S.preg ? 5000 : 0;
   return {life, rent, fam, mort, pet, kid, sum:Math.round((life + rent + fam + mort + pet + kid) * DF().cost / 100) * 100};
 }
 function rentOf(k) { return Math.round(FORMATS[k].rent * Math.pow(1.15, Math.floor((S.month - 1) / 12)) / 100) * 100; }
@@ -1062,7 +1063,10 @@ const PETS = {
     d:'пушистый антистресс, но грызёт провода',
     t:['{n} носится по комнате и делает прыжки с поворотом. Вы впервые за неделю смеялись не из вежливости.', '{n} засыпает у вас на коленях. Вы боитесь пошевелиться час. Тревога за этот час куда-то ушла.']}
 };
-const petT = s => s.split('{n}').join(esc(S.pet.name));
+const petT = (s, p) => s.split('{n}').join(esc((p || S.pet).name));
+// до двух питомцев: S.pet и S.pet2; в событиях «главный» — S.pet, раз в месяц они случайно меняются местами
+const pets = () => [S.pet, S.pet2].filter(Boolean);
+const petNames = () => pets().map(p => esc(p.name)).join(' и ');
 const petImg = (k, w) => `<img src="img/pets/${k}.webp" width="${w || 256}" height="${w || 256}" alt="">`;
 let PSEL = null, PNM = '';
 // «Личная жизнь»: свидание/вечер вдвоём, время с питомцем или поход за питомцем
@@ -1070,16 +1074,28 @@ function homeModal() {
   const P = S.pet && PETS[S.pet.k], o = [{l:S.partner ? (S.married ? g('Вечер с мужем', 'Вечер с женой') : g('Вечер с любимым', 'Вечер с любимой')) : 'Свидание', s:S.partner ? '+Близость, −Одиночество, −Усталость' : 'может начаться роман', f:() => homeGo(homeAct)}];
   if (S.kid) o.push({l:`Время с ${kidW('дочкой', 'сыном')}: ${esc(S.kid.name)}`, s:fxShow(kidPlay()), f:() => homeGo(kidTime)});
   if (S.partner && !S.married && !S.eng && S.st.close >= 50) o.push({l:g('Сделать предложение самой', 'Сделать предложение'), s:'кольцо 40 000 ₽; чем выше Близость, тем вернее «да»', dis:S.money < 40000, f:() => homeGo(propose)});
-  if (P) o.push({l:`Время с питомцем: ${esc(S.pet.name)}`, s:fxShow(petPlay()), f:() => homeGo(petTime)});
-  else o.push({l:'Завести питомца', s:'собака, кошка, хомяк, попугай, рыбки, черепаха или кролик', f:petKind});
+  for (const p of pets()) o.push({l:`Время с питомцем: ${esc(p.name)}`, s:fxShow(petPlay(p)), f:() => homeGo(() => petTime(p))});
+  if (pets().length === 2) o.push({l:`Вечер со всеми питомцами: ${petNames()}`, s:fxShow(petPlay(null)), f:() => homeGo(() => petTime(null))});
+  if (!S.pet2) o.push({l:S.pet ? 'Завести второго питомца' : 'Завести питомца', s:S.pet ? 'компания для ' + esc(S.pet.name) + '; корм и заботы — тоже вдвойне' : 'собака, кошка, хомяк, попугай, рыбки, черепаха или кролик', f:petKind});
   o.push({l:'Передумать', f:() => { closeModal(); render(); }});
-  modal('Личная жизнь', `<p>${P ? `Дома вас ${P.pl ? 'ждут' : 'ждёт'} ${P.n.toLowerCase()} ${esc(S.pet.name)}.` : 'Чем займёмся вечером?'}</p>`, o);
+  modal('Личная жизнь', `<p>${S.pet2 ? `Дома вас ждут ${petNames()}.` : P ? `Дома вас ${P.pl ? 'ждут' : 'ждёт'} ${P.n.toLowerCase()} ${esc(S.pet.name)}.` : 'Чем займёмся вечером?'}</p>`, o);
 }
 function homeGo(fn) { S.slots -= 1; S.home = true; const r = fn(); render(); modal('Личная жизнь', `<p>${r}</p>`); }
-function petPlay() { const P = PETS[S.pet.k]; return Object.assign({}, P.play, S.partner && S.pet.k !== 'fish' ? {close:4} : {}); }
-function petTime() { cnt('pet'); return petT(pick(PETS[S.pet.k].t)) + (S.partner && S.pet.k !== 'fish' ? g(' Любимый присоединился', ' Любимая присоединилась') + ', и вечер стал общим.' : '') + ' ' + ch(petPlay()); }
+// p = null — вечер со всеми: эффект главного питомца и треть от второго
+function petPlay(p) {
+  const one = q => Object.assign({}, PETS[q.k].play, S.partner && q.k !== 'fish' ? {close:4} : {});
+  if (p) return one(p);
+  const a = one(S.pet), b = one(S.pet2);
+  for (const k in b) a[k] = (a[k] || 0) + Math.round(b[k] / 3);
+  return a;
+}
+function petTime(p) {
+  cnt('pet'); const fx = petPlay(p);
+  const txt = p ? petT(pick(PETS[p.k].t), p) : `Вечер в полном составе: ${petNames()}. ` + pick(['Сначала все делили диван, потом уснули в одной куче. Вы посередине.', 'Один требовал играть, второй — внимания. Вы чувствовали себя ведущим семейной терапии, только смешнее.', 'Никто ничего не разбил. Почти. Это лучший вечер за месяц.']);
+  return txt + (S.partner && (!p || p.k !== 'fish') ? g(' Любимый присоединился', ' Любимая присоединилась') + ', и вечер стал общим.' : '') + ' ' + ch(fx);
+}
 function petKind() {
-  modal('Кого заводим?', '<p>Питомец будет с вами до конца игры: каждый месяц помогает сам по себе, а вечер с ним заменяет свидание. Корм и ветеринар — каждый месяц.</p>',
+  modal(S.pet ? 'Кого заводим вторым?' : 'Кого заводим?', S.pet ? `<p>Второй питомец тоже помогает каждый месяц, но корм, ветеринар и сюрпризы — вдвойне. ${esc(S.pet.name)} ${S.pet.k === 'fish' ? 'смотрят' : 'смотрит'} на вас с подозрением. Больше двух — уже зоопарк.</p>` : '<p>Питомец будет с вами до конца игры: каждый месяц помогает сам по себе, а вечер с ним заменяет свидание. Корм и ветеринар — каждый месяц. Можно завести до двух.</p>',
     [...Object.entries(PETS).map(([k, P]) => ({l:`<img class="pk" src="img/pets/${k}1.webp" width="44" height="44" alt="">${P.n} · ${rub(P.c)}, потом ${rub(P.m)}/мес.`, s:P.d, dis:S.money < P.c, f:() => petPick(k)})),
      {l:'Передумать', f:() => homeModal()}]);
 }
@@ -1093,18 +1109,25 @@ function petPick(k, free) {
 }
 function petBuy(k, free) {
   const P = PETS[k];
-  S.pet = {k, img:PSEL && PSEL.startsWith(k) ? PSEL : k + '1', name:(PNM || P.nm).trim().slice(0, 24) || P.nm, m:S.month};
-  if (free) { const r = `${esc(S.pet.name)} обнюхивает квартиру и выбирает ваше кресло. Теперь оно не ваше. Миска, лоток и ветеринар: ` + ch({lone:-8, anx:-3, money:-2000});
-    return modal('Котёнок', `<div class="evr"><span class="ava pa">${petImg(S.pet.img, 72)}</span><div><p>${r}</p></div></div>`, [{l:'Дальше', f:finishMonth}]); }
+  let name = (PNM || P.nm).trim().slice(0, 24) || P.nm;
+  if (S.pet && S.pet.name === name) name += ' Второй';
+  const np = {k, img:PSEL && PSEL.startsWith(k) ? PSEL : k + '1', name, m:S.month};
+  const old = S.pet; if (old) S.pet2 = np; else S.pet = np;
+  const meet = old ? ` ${esc(old.name)} ${old.k === 'fish' ? 'с интересом разглядывают' : 'с подозрением разглядывает'} новенького. Похоже, ${old.k === 'fish' || k === 'fish' ? 'соседство будет мирным' : 'делить диван будут долго'}.` : '';
+  if (free) { const r = `${esc(np.name)} обнюхивает квартиру и выбирает ваше кресло. Теперь оно не ваше.${meet} Миска, лоток и ветеринар: ` + ch({lone:-8, anx:-3, money:-2000});
+    return modal('Котёнок', `<div class="evr"><span class="ava pa">${petImg(np.img, 72)}</span><div><p>${r}</p></div></div>`, [{l:'Дальше', f:finishMonth}]); }
   S.slots -= 1; S.home = true; cnt('pet');
-  const r = `${P.pl ? 'Теперь дома живут' : 'Теперь дома живёт'} ${P.n.toLowerCase()} ${esc(S.pet.name)}. ${({dog:'Первую ночь все спали плохо, зато утром вас встретили так, как не встречал ни один клиент.', cat:'Кошка сразу заняла лучшее место на диване и дала понять, кто тут главный терапевт.', ham:'Хомяк осмотрел клетку, спрятал в угол первую семечку и уснул. Вы ему немного завидуете.', par:'Попугай молчал два часа, а потом сказал: «Ну?» Похоже, будет интересно.', fish:'Аквариум булькает. Клиенты по видео спрашивают, не у моря ли вы.', tur:'Черепаха вышла из коробки через полчаса и сразу ушла под диван. Понимаем, адаптация.', rab:'Кролик обследовал все углы и перегрыз только один провод. Для первого дня очень сдержанно.'})[k]} ` + ch({money:-P.c, lone:-6, anx:-2});
-  render(); modal('Новый член семьи', `<div class="evr"><span class="ava pa">${petImg(S.pet.img, 72)}</span><div><p>${r}</p></div></div>`);
+  const r = `${P.pl ? 'Теперь дома живут' : 'Теперь дома живёт'} ${P.n.toLowerCase()} ${esc(np.name)}. ${({dog:'Первую ночь все спали плохо, зато утром вас встретили так, как не встречал ни один клиент.', cat:'Кошка сразу заняла лучшее место на диване и дала понять, кто тут главный терапевт.', ham:'Хомяк осмотрел клетку, спрятал в угол первую семечку и уснул. Вы ему немного завидуете.', par:'Попугай молчал два часа, а потом сказал: «Ну?» Похоже, будет интересно.', fish:'Аквариум булькает. Клиенты по видео спрашивают, не у моря ли вы.', tur:'Черепаха вышла из коробки через полчаса и сразу ушла под диван. Понимаем, адаптация.', rab:'Кролик обследовал все углы и перегрыз только один провод. Для первого дня очень сдержанно.'})[k]}${meet} ` + ch({money:-P.c, lone:-6, anx:-2});
+  render(); modal('Новый член семьи', `<div class="evr"><span class="ava pa">${petImg(np.img, 72)}</span><div><p>${r}</p></div></div>`);
 }
 function petMonth(L) {
-  if (!S.pet) return;
-  const P = PETS[S.pet.k], fx = Object.assign({}, P.mo, S.partner && ['dog', 'cat', 'rab'].includes(S.pet.k) ? {close:2} : {});
-  if (S.pet.k === 'dog' && !S.home) Object.assign(fx, {anx:2, lone:-2});
-  L.push(`${P.n} ${esc(S.pet.name)}: ` + ch(fx) + (S.pet.k === 'dog' && !S.home ? ' (без вашего вечера скучает и грызёт ботинки)' : ''));
+  for (const p of pets()) {
+    const P = PETS[p.k], fx = Object.assign({}, P.mo, S.partner && ['dog', 'cat', 'rab'].includes(p.k) ? {close:2} : {});
+    // второй питомец помогает чуть меньше: половина эффекта
+    if (p === S.pet2) for (const k in fx) fx[k] = Math.round(fx[k] / 2) || Math.sign(fx[k]);
+    if (p.k === 'dog' && !S.home) Object.assign(fx, {anx:2, lone:-2});
+    L.push(`${P.n} ${esc(p.name)}: ` + ch(fx) + (p.k === 'dog' && !S.home ? ' (без вашего вечера скучает и грызёт ботинки)' : ''));
+  }
 }
 
 // ===== Обучение =====
@@ -1303,7 +1326,14 @@ const EVENTS = [
    o:[['Подышать вместе с клиентом', {anx:-3}, {c:{tr:5}, r:'Вы подышали вдвоём. Клиент сказал, что это лучшая техника за всю терапию. Браслет поставил вам «отлично».'}],
       ['Снять браслет и продолжить', {conf:2}, {c:{tr:-2}, r:'Браслет обиделся и неделю показывал «недостаточно шагов». Вы терпели. Это тоже спорт.'}]]},
   // ----- питомцы -----
-  {c:() => !S.pet && S.month >= 3 && S.st.lone > 35, t:'Котёнок у подъезда', x:'У подъезда сидит котёнок и смотрит на вас так, как клиенты на первой сессии: недоверчиво, но с надеждой.', o:[['Забрать домой', 'kitten'], ['Отнести в приют', {eth:2, lone:2}, {r:'В приюте котёнка взяли сразу. Вы ещё неделю вспоминали его взгляд и думали, что это перенос.'}]]},
+  // ----- два питомца -----
+  {pet:1, c:() => !!S.pet2, t:'Ревность', x:() => `У питомца по имени ${esc(S.pet2.name)} новая игрушка. У питомца по имени ${esc(S.pet.name)} — обида и демонстративный уход в угол. В доме конфликт за ресурсы и внимание. Совсем как в семейной терапии.`, o:[['Купить вторую игрушку', {money:-2000, anx:-2}, {r:'Через час обе игрушки лежали под диваном. Мир восстановлен, игрушки — нет.'}], ['Провести семейную встречу', {refl:2, fat:3}, {r:'Вы усадили обоих и сказали: «Я люблю вас одинаково». Никто не поверил, но вечер прошёл спокойно.'}]]},
+  {pet:1, c:() => !!S.pet2, t:'Двое на одного', x:() => `Пока вы на работе, ${petNames()} явно о чём-то договорились. Дома перевёрнут цветок, а виноватых нет.`, o:[['Провести расследование', {fat:3, refl:1}, {r:'По следам земли виноват один, по выражению лица — другой. Вы закрыли дело за недостатком улик.'}], ['Убрать и не искать виноватых', {anx:-2, cyn:-1}, {r:'Вы подмели землю и пересадили цветок. Фикус смотрит на питомцев с тревогой.'}]]},
+  {pet:1, c:() => (S.pet2 && [S.pet.k, S.pet2.k].sort().join() === 'cat,par'), t:'Кошка и попугай', x:() => `Кошка часами сидит у клетки попугая и смотрит не мигая. Попугай нервничает и повторяет: «Давайте обсудим ваши чувства».`, o:[['Переставить клетку повыше', {money:-3000, anx:-2}, {r:'Кошка смотрит теперь снизу вверх. С ещё большим интересом.'}], ['Пусть учатся договариваться', {anx:3, refl:1}, {r:'Через месяц они смотрят друг на друга с уважением. Попугай выучил «мяу». Кошка делает вид, что не слышит.'}]]},
+  {pet:1, c:() => (S.pet2 && [S.pet.k, S.pet2.k].sort().join() === 'cat,fish'), t:'Кошачье телевидение', x:'Кошка нашла себе любимый канал — аквариум. Сидит перед ним весь день и иногда пробует лапой воду.', o:[['Накрыть аквариум крышкой', {money:-2500, anx:-2}, {r:'Рыбки облегчённо выдохнули. Кошка смотрит дальше, но теперь как в кино, без интерактива.'}], ['Это хороший досуг', {anx:2}, {r:'Кошка спокойна, рыбки бдительны. Все в тонусе. Очень похоже на ваших клиентов в очереди.'}]]},
+  {pet:1, c:() => (S.pet2 && [S.pet.k, S.pet2.k].sort().join() === 'cat,dog'), t:'Кошка против собаки', x:'Собака хотела поиграть с кошкой. Кошка объяснила свои границы одним точным ударом лапы.', o:[['Развести их по комнатам', {fat:2}, {r:'Через неделю они уже спали на одном коврике. Отношения развиваются нелинейно.'}], ['Похвалить кошку за ясные границы', {refl:2}, {r:'Вы рассказали эту историю клиентке, которая не умеет говорить «нет». Она смеялась и плакала.'}]]},
+  {pet:1, c:() => S.pet2 && pets().some(p => p.k === 'ham') && pets().some(p => p.k === 'cat' || p.k === 'dog'), t:'Охотник', x:'Хомяк вылез из клетки и оказался нос к носу с хищником. Хищник, кажется, сам испугался.', o:[['Срочно поставить замок на клетку', {money:-1500, anx:-3}, {r:'Хомяк смотрит на замок с презрением. Он знает, где слабое звено.'}], ['Посмотреть, чем кончится', {anx:5}, {r:'Хомяк набил щёки едой хищника и ушёл к себе. Хищник до вечера сидел в шоке.'}]]},
+  {c:() => !S.pet2 && S.month >= 3 && S.st.lone > 35 && (!S.pet || S.month - S.pet.m >= 6), t:'Котёнок у подъезда', x:'У подъезда сидит котёнок и смотрит на вас так, как клиенты на первой сессии: недоверчиво, но с надеждой.', o:[['Забрать домой', 'kitten'], ['Отнести в приют', {eth:2, lone:2}, {r:'В приюте котёнка взяли сразу. Вы ещё неделю вспоминали его взгляд и думали, что это перенос.'}]]},
   {pet:1, c:() => S.pet && S.pet.k === 'dog', t:'Собака и конспект', x:() => petT('{n} съедает конспект к завтрашней супервизии. Целиком, с выводами.'), o:[['Восстановить по памяти', {fat:5, refl:2}, {r:'По памяти вышло даже стройнее. Супервизор похвалил «ясность мысли».'}], ['Сказать супервизору правду', {anx:-2, rep:-1}, {r:'«Собака съела»? Супервизор долго смеялся и теперь приводит вас как пример сопротивления.'}]]},
   {pet:1, c:() => S.pet && S.pet.k === 'dog', t:'Семь утра', x:() => petT('Семь утра. {n} стоит у двери с поводком в зубах. В девять первый клиент, а в восемь вы планировали кофе.'), o:[['Выйти на прогулку', {fat:4, burn:-4, lone:-3}, {r:'В парке вы познакомились с тремя собачниками. Один оказался вашим бывшим клиентом и вежливо сделал вид, что вы незнакомы.'}], ['Ещё пять минут…', {anx:3}, {r:() => petT('Через пять минут {n} приносит вам ботинок. Ваш. Левый. Мокрый.')}]]},
   {pet:1, c:() => S.pet && S.pet.k === 'cat', t:'Кошка на клавиатуре', x:() => petT('Посреди онлайн-консультации {n} проходит по клавиатуре и отправляет клиенту в чат «ъъъъжжжж».'), o:[['Извиниться и продолжить', {anx:2}, {r:'Клиент сказал, что это лучшее описание его состояния за год.'}], ['Показать кошку в камеру', {char:2, eth:-1}, {r:'Клиент забыл, зачем пришёл, и полчаса улыбался. Тревога ушла. Временно.'}]]},
@@ -1846,6 +1876,7 @@ function showEvent(e) {
 }
 
 function monthEvent() {
+  if (S.pet2 && Math.random() < .5) [S.pet, S.pet2] = [S.pet2, S.pet];
   // 0) семья: роды через 9 месяцев, две полоски; 1) последствие прошлых решений; 2) глава истории клиента; 3) случайная дилемма
   if (S.preg && S.month - S.preg >= 9) return birthEvent();
   if (S.tryKid && !S.preg && !S.kid && S.month > S.tryKid && Math.random() < .5) return showEvent(PREG());
@@ -1881,7 +1912,7 @@ function endMonth() {
   for (const c of S.clients) if (!c.seen) { c.tr = clamp(c.tr - 12); L.push(`${c.t.n} обижается, что вы пропали: Доверие −12.`); if (c.tr <= 0) { if (c.sk) L.push(storyEnd(c, 'coach')); else { c.gone = 1; L.push(`${c.t.n} уходит к другому психологу. ` + ch({rep:-3})); } } }
   S.clients = S.clients.filter(c => !c.gone);
   const cs = costs(), tax = Math.round((S.inc || 0) * .06); S.inc = 0;
-  L.push(`${cs.rent ? 'Аренда и жизнь' : 'Жизнь'}: ${rub(-(cs.rent + cs.life))}${cs.fam ? `, семья: ${rub(-cs.fam)}` : ''}${cs.mort ? `, ипотека: ${rub(-cs.mort)}` : ''}${cs.pet ? `, питомец: ${rub(-cs.pet)}` : ''}${cs.kid ? `, ${S.kid ? 'ребёнок' : 'врачи и витамины'}: ${rub(-cs.kid)}` : ''}${tax ? `, налог самозанятого 6%: ${rub(-tax)}` : ''}.`);
+  L.push(`${cs.rent ? 'Аренда и жизнь' : 'Жизнь'}: ${rub(-(cs.rent + cs.life))}${cs.fam ? `, семья: ${rub(-cs.fam)}` : ''}${cs.mort ? `, ипотека: ${rub(-cs.mort)}` : ''}${cs.pet ? `, ${S.pet2 ? 'питомцы' : 'питомец'}: ${rub(-cs.pet)}` : ''}${cs.kid ? `, ${S.kid ? 'ребёнок' : 'врачи и витамины'}: ${rub(-cs.kid)}` : ''}${tax ? `, налог самозанятого 6%: ${rub(-tax)}` : ''}.`);
   S.money -= cs.sum + tax;
   if (S.month % 12 === 0) L.push(f.rent ? 'Арендодатель предупредил: со следующего месяца аренда дороже на 15%. Цены в магазинах тоже не стоят на месте.' : 'Цены в магазинах растут. Кофе у метро теперь стоит как одна минута вашей сессии.');
   if (S.school) { const sp = 30000 + st.fame * 400; earn(sp); L.push('Ваша школа: новый поток, доход за вычетом аренды зала и зарплаты кураторов ' + ch({money:sp, fame:2, fat:4})); }
@@ -2052,7 +2083,7 @@ const ACH = [
   {id:'wed', n:'Сапожник с сапогами', d:'сыграть свадьбу', f:() => !!S.married},
   {id:'kid', n:'Ребёнок психолога', d:'стать родителем', f:() => !!S.kid},
   {id:'pet', n:'Лучший супервизор — кот', d:'завести питомца', f:() => !!S.pet},
-  {id:'fish', n:'Рыбки тоже слушают', d:'завести рыбок', f:() => (S.pet || {}).k === 'fish'},
+  {id:'fish', n:'Рыбки тоже слушают', d:'завести рыбок', f:() => pets().some(p => p.k === 'fish')},
   {id:'sport', n:'Психолог в легинсах', d:'десять тренировок за партию', f:() => C('sport') >= 10},
   {id:'norest', n:'Отдых для слабых', d:'доработать до конца, ни разу не взяв выходной', f:() => full() && !C('a_rest')},
   {id:'sup', n:'Вечный супервизант', d:'десять супервизий за партию', f:() => C('a_sup') >= 10},
@@ -2202,7 +2233,7 @@ function nearView() {
 function endView() {
   const e = ENDS[S.end], st = S.st;
   const t = typeof e.t === 'function' ? e.t() : e.t;
-  const epi = S.end === 'silence' ? '' : (S.married || S.partner ? 'Рядом с вами близкий человек, и это, возможно, главное достижение.' : S.pet ? `Вечерами вы пьёте чай и разговариваете с питомцем по имени ${esc(S.pet.name)}. ${S.pet.k === 'fish' ? 'Рыбки' : 'Питомец'} — отличный слушатель и ни разу не попросил${S.pet.k === 'fish' ? 'и' : ''} скидку.` : 'Вечерами вы пьёте чай в одиночестве и разговариваете с фикусом. Он отличный слушатель.') + (S.pet && (S.married || S.partner) ? ` И ещё ${S.pet.k === 'fish' ? 'рыбки' : 'питомец'} ${esc(S.pet.name)}.` : '');
+  const epi = S.end === 'silence' ? '' : (S.married || S.partner ? 'Рядом с вами близкий человек, и это, возможно, главное достижение.' : S.pet2 ? `Вечерами вы пьёте чай в компании: ${petNames()}. Оба отличные слушатели и ни разу не попросили скидку.` : S.pet ? `Вечерами вы пьёте чай и разговариваете с питомцем по имени ${esc(S.pet.name)}. ${S.pet.k === 'fish' ? 'Рыбки' : 'Питомец'} — отличный слушатель и ни разу не попросил${S.pet.k === 'fish' ? 'и' : ''} скидку.` : 'Вечерами вы пьёте чай в одиночестве и разговариваете с фикусом. Он отличный слушатель.') + (S.pet && (S.married || S.partner) ? (S.pet2 ? ` И ещё питомцы: ${petNames()}.` : ` И ещё ${S.pet.k === 'fish' ? 'рыбки' : 'питомец'} ${esc(S.pet.name)}.`) : '');
   return `<div class="top"><b>Симулятор жизни психолога</b><span>${esc(S.name)}</span><span>Месяц ${S.month}</span></div>
   <div class="wrap"><div class="hero"><div><p class="note">Финал</p><h1>${t}</h1><p>${e.x()}</p>${epi ? `<p>${epi}</p>` : ''}
   ${e.help ? `<div class="help"><b>Психологам тоже нужна помощь, и просить о ней — нормально.</b><p>Если вам сейчас тяжело, поговорите с близкими или позвоните на линию поддержки. Экстренная помощь: 112. Телефоны доверия разных стран: <a href="https://findahelpline.com">findahelpline.com</a>.</p></div>` : ''}
@@ -2383,8 +2414,8 @@ function startGame() {
   S.cnt = {}; S.rk = rkIdx(); syncDeck(); newGoal(1);
   S.stage = 'game'; S.gid = ''; stat('start'); render();
   // награда 10-го уровня: кошку предлагаем, а не выдаём, иначе другие питомцы не появляются
-  if (xpHas(10) && !S.pet) modal('Юнг ждёт у подъезда', `<div class="evr"><span class="ava">${petImg('cat1', 96)}</span><div><p>У подъезда сидит знакомая кошка. Она смотрит на вас так, будто вы уже договорились. Взять её домой? Если нет, позже можно завести любого питомца.</p></div></div>`,
-    [{l:'Взять Юнга', s:'кошка с первого дня, бесплатно', f:() => { S.pet = {k:'cat', img:'cat1', name:'Юнг', m:1}; closeModal(); render(); }},
+  if (xpHas(10) && !S.pet) modal('Юнг ждёт у подъезда', `<div class="evr"><span class="ava">${petImg('cat1', 96)}</span><div><p>У подъезда сидит знакомая кошка. Она смотрит на вас так, будто вы уже договорились. Взять её домой? Питомцев можно держать двух, так что потом к Юнгу можно завести кого-нибудь ещё.</p></div></div>`,
+    [{l:'Взять Юнга', s:'кошка с первого дня, бесплатно и без расходов на корм', f:() => { S.pet = {k:'cat', img:'cat1', name:'Юнг', m:1, jung:1}; closeModal(); render(); }},
      {l:'Не сейчас', s:'может, потом собака? Или попугай?', f:() => { closeModal(); render(); }}]);
 }
 
