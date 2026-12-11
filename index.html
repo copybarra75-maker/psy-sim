@@ -197,9 +197,7 @@ button,select,input{font:inherit;font-size:16px}
 <script>
 {
 const MAXM = 36; // длина игры в месяцах: меняйте здесь
-const SLOTS = 6, LIFE = 30000, PRICES = [2500, 5000, 9000, 15000], CITY = 1000;
-// По самой низкой цене городская программа доплачивает за каждую встречу: иначе дешёвый психолог не выживает
-const sessP = () => PRICES[S.price] + (S.price === 0 ? CITY : 0);
+const SLOTS = 6, LIFE = 30000, PRICES = [2500, 5000, 9000, 15000];
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rnd = n => Math.floor(Math.random() * n);
@@ -581,7 +579,7 @@ const actsNow = () => ACTS.filter(a => ((a.rk || 0) <= rkIdx() || (a.id === 'gro
 // Цели на квартал: дают ориентир на 3 месяца и награду
 const GOALS = {
   fin:{need:() => 1 + (rkIdx() > 1 ? 1 : 0), t:n => n === 1 ? 'Довести до конца терапии одного клиента' : `Довести до конца терапии ${n} клиентов`, ok:() => S.clients.length >= 3},
-  earn:{need:() => { const est = S.clients.length * sessP() * 4 * (1 - FORMATS[S.fmt].cut); return Math.max(50000, Math.min(150000 + rkIdx() * 100000, Math.round(est * 3 * .65 / 10000) * 10000)); }, t:n => `Заработать на приёмах ${rub(n)}`},
+  earn:{need:() => { const est = S.clients.length * PRICES[S.price] * 4 * (1 - FORMATS[S.fmt].cut); return Math.max(50000, Math.min(150000 + rkIdx() * 100000, Math.round(est * 3 * .65 / 10000) * 10000)); }, t:n => `Заработать на приёмах ${rub(n)}`},
   lect:{need:() => 1, t:() => 'Провести удачную лекцию'},
   study:{need:() => 1, t:() => 'Пройти курс, тренинг или хотя бы интернет-курс'},
   take:{need:() => 2, t:n => `Взять в работу ${n} новых клиентов`, ok:() => S.clients.length <= 5},
@@ -701,14 +699,14 @@ function planView() {
   const story = c => c.sk ? `<span class="tag st">★ История, глава ${c.sb + 1} из ${STORIES[c.sk].b.length}</span>` : '';
   const cls = S.clients.map(c => `<div class="cl${c.sk ? ' sc' : ''}">${story(c)}<b>${c.t.n}</b>, ${c.t.a}${c.t.vip && !/VIP/.test(c.t.a) ? ' · VIP' : ''}${c.t.hard ? ' · трудный' : ''}${c.t.fam ? ' · семья' : ''}${c.boss ? ' <span class="tag st">Трудный клиент месяца</span>' : ''}${c.ref ? ' · от коллег' : ''}<p>«${c.t.q}»</p>
     ${mini('Проблема', c.pr, 'neg')}${mini('Доверие', c.tr, '')}
-    <button class="btn main" data-s="${c.id}" ${c.seen || S.slots < 1 ? 'disabled' : ''}>${c.seen ? 'Сессия в этом месяце была' : 'Провести сессию'}<small>1 слот, ${rub(sessP() * 4 * (c.t.vip ? 2 : c.t.fam ? 1.5 : 1) * (c.boss ? 2 : c.ref ? 1.5 : 1) * legend() * (1 - f.cut))}</small></button></div>`).join('');
+    <button class="btn main" data-s="${c.id}" ${c.seen || S.slots < 1 ? 'disabled' : ''}>${c.seen ? 'Сессия в этом месяце была' : 'Провести сессию'}<small>1 слот, ${rub(PRICES[S.price] * 4 * (c.t.vip ? 2 : c.t.fam ? 1.5 : 1) * (c.boss ? 2 : c.ref ? 1.5 : 1) * legend() * (1 - f.cut))}</small></button></div>`).join('');
   const qs = S.queue.map((c, i) => `<div class="cl${c.sk ? ' sc' : ''}">${c.sk ? '<span class="tag st">★ Сквозная история</span>' : ''}<b>${c.t.n}</b>, ${c.t.a}${c.ref ? ' <span class="tag st">От коллег: не справились до вас, платит в полтора раза больше</span>' : ''}${c.boss ? ' <span class="tag st">Трудный клиент месяца: двойная оплата и награда за результат</span>' : ''}<p>«${c.t.q}»</p><button class="btn" data-q="${i}" ${S.clients.length >= 8 ? 'disabled' : ''}>Взять в работу<small>не тратит слот</small></button></div>`).join('');
   const canRetire = S.month >= 30 && (S.married || S.kid || S.money >= 3000000);
   return `<div class="row"><h2 style="margin:0">Месяц ${S.month}</h2>${slotsView()}<span class="note">Осталось слотов: ${S.slots}</span><span class="tag">${rank()}</span>${S.rec > 0 ? '<span class="tag">Восстановление: 4 слота</span>' : ''}</div>${goalView()}
   <div class="sec"><h3>Ваши клиенты</h3>${cls ? `<div class="clients">${cls}</div>` : '<p class="note">Клиентов пока нет. Возьмите кого-нибудь из очереди.</p>'}</div>
   <div class="sec"><h3>Очередь заявок</h3>${qs ? `<div class="clients">${qs}</div>` : '<p class="note">Заявок нет. Помогут реклама, соцсети и репутация.</p>'}</div>
   <div class="sec"><h3>Другие дела</h3><div class="acts">${actsNow().map(a => `<button class="btn" data-a="${a.id}" ${S.slots < a.s || S.money < a.c || (a.id === 'ads' && S.ad) ? 'disabled' : ''}><b>${a.n}${['group', 'mentor', 'corp'].includes(a.id) && !(S.cnt || {})[a.id] ? ' <span class="tag st">Новое</span>' : ''}</b><small>${a.d}</small></button>`).join('')}<button class="btn" data-move="1"><b>Сменить место работы</b><small>сейчас: ${f.n.toLowerCase()}; клиника, свой кабинет или онлайн</small></button></div></div>${dreamsView()}
-  <div class="sec row"><label class="fld" style="margin:0">Цена встречи<select id="price">${PRICES.map((p, i) => `<option value="${i}" ${i === S.price ? 'selected' : ''} ${i === 3 && S.st.fame < 60 ? 'disabled' : ''}>${rub(p)}${i === 0 ? ' + 1 000 ₽ от городской программы' : ''}${i === 3 ? (S.st.fame < 60 ? ' (нужна Известность 60)' : ' — звёздная') : ''}</option>`).join('')}</select></label>
+  <div class="sec row"><label class="fld" style="margin:0">Цена встречи<select id="price">${PRICES.map((p, i) => `<option value="${i}" ${i === S.price ? 'selected' : ''} ${i === 3 && S.st.fame < 60 ? 'disabled' : ''}>${rub(p)}${i === 3 ? (S.st.fame < 60 ? ' (нужна Известность 60)' : ' — звёздная') : ''}</option>`).join('')}</select></label>
   <button class="btn main" data-end="1">Закончить месяц<small>расходы: ${rub(costs().sum)} и налог 6%</small></button>${clinicRisk()}
   ${canRetire ? `<button class="btn" data-retire="1">Закрыть практику<small>${S.married || S.kid ? 'семья важнее' : 'накоплений хватит'}</small></button>` : ''}</div>
   <p class="note">${f.n}. ${f.d}${S.fmt === 'clinic' && S.repr ? ` <span class="warn">Выговоров: ${S.repr} из 2.</span>` : ''}</p>`;
@@ -737,7 +735,7 @@ function startSession(id) {
 function play(id) {
   const v = S.view, cl = S.clients.find(c => c.id === v.ci), card = CARD[id], st = S.st;
   const c = chance(card, cl), roll = 1 + rnd(100);
-  const f = FORMATS[S.fmt], pay = Math.round(sessP() * 4 * (cl.t.vip ? 2 : cl.t.fam ? 1.5 : 1) * (cl.boss ? 2 : cl.ref ? 1.5 : 1) * legend() * (1 - f.cut));
+  const f = FORMATS[S.fmt], pay = Math.round(PRICES[S.price] * 4 * (cl.t.vip ? 2 : cl.t.fam ? 1.5 : 1) * (cl.boss ? 2 : cl.ref ? 1.5 : 1) * legend() * (1 - f.cut));
   S.slots--; cl.seen = true; cl.n++;
   v.hline = card.l; v.phase = 'res';
   const fx = [];
