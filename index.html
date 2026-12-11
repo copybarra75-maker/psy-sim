@@ -87,7 +87,7 @@ button,select,input{font:inherit;font-size:16px}
 .hand{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-top:14px}
 .crd{border:2px solid var(--plum);border-radius:12px;padding:12px;background:var(--card);color:var(--ink);cursor:pointer;text-align:left;min-height:150px;display:flex;flex-direction:column;gap:4px}
 .crd:hover{transform:translateY(-3px)}.crd:focus-visible{outline:3px solid var(--mus)}
-.crd .d{font-size:12px;color:var(--mut)}.crd .stars{color:var(--mus,#d4a72c);font-size:13px;letter-spacing:1px}.crd .stars small{color:var(--mut);letter-spacing:0}.crd b{font-size:15px}.crd .ch{margin-top:auto;font-weight:600}
+.crd .d{font-size:12px;color:var(--mut)}.crd.oops{border-color:var(--red);background:#fff4f4}.crd.sit{border-color:var(--mus,#d4a72c)}.crd.rare{border-color:#d4a72c;box-shadow:0 0 0 2px #f3e2a8}.crd .cmb{background:var(--teal,#2d7d7a);color:#fff;border-radius:6px;padding:0 5px;font-size:11px}.crd .stars{color:var(--mus,#d4a72c);font-size:13px;letter-spacing:1px}.crd .stars small{color:var(--mut);letter-spacing:0}.crd b{font-size:15px}.crd .ch{margin-top:auto;font-weight:600}
 .lo{color:var(--red)}.mid{color:var(--mus)}.hi{color:var(--teal)}
 .res{margin-top:14px;padding:14px;border-radius:12px;border-left:6px solid var(--teal);background:var(--card)}
 .res.bad{border-left-color:var(--red)}
@@ -364,7 +364,38 @@ const CARDS = [
   {id:'con4',d:'const',n:'Разрешающая фраза',b:55,p:18,r:15,t:'mystic',l:'Скажите маме: «Ты большая, я маленькая. Я беру жизнь, которую ты дала». Ну и тапочки заодно.'},
   {id:'con5',d:'const',n:'Системная расстановка бизнеса',b:40,p:32,r:35,t:'mystic',l:'Девушка из второго ряда сейчас будет вашим кредитом. Видите, как она давит на ваш стартап?'}
 ];
-const CARD = Object.fromEntries(CARDS.map(c => [c.id, c]));
+// Особые карты вне колоды направлений: ситуации на сессии (sit), ошибки от усталости (oops), редкие за супервизию/терапию/учёбу (rare)
+const XCARDS = [
+  {id:'tissue',d:'sit',n:'Протянуть салфетки',b:80,p:10,r:0,t:'warm',l:'(Вы молча пододвигаете коробку салфеток и ждёте. Здесь можно плакать, и это видно по вашему лицу.)'},
+  {id:'latetalk',d:'sit',n:'Обсудить опоздание',b:55,p:18,r:15,t:'deep',l:'Вы опоздали на двадцать минут. Интересно, от чего вы так спешили не успеть?'},
+  {id:'waitout',d:'sit',n:'Выдержать паузу',b:60,p:14,r:10,t:'deep',l:'(Вы не торопите. Через три минуты тишины клиент говорит: «Ладно. Есть одна вещь…»)'},
+  {id:'phonecl',d:'sit',n:'Заметить телефон',b:60,p:14,r:10,t:'feel',l:'Вы взялись за телефон ровно тогда, когда мы заговорили о маме. Совпадение?'},
+  {id:'gift',d:'sit',n:'Обсудить подарок',b:55,p:16,r:20,t:'deep',l:'Спасибо за торт. А что для вас значит — прийти к психологу с тортом?'},
+  {id:'angercl',d:'sit',n:'Принять злость',b:50,p:22,r:15,t:'warm',l:'Вы на меня злитесь. Это нормально, я выдержу. Расскажите, что именно бесит.'},
+  {id:'clock',d:'oops',n:'Посмотреть на часы',b:15,p:4,r:0,t:'fast',l:'(Вы украдкой смотрите на часы. Клиент это замечает. Клиенты всегда это замечают.)'},
+  {id:'myself',d:'oops',n:'Рассказать про свой развод',b:20,p:5,r:0,t:'warm',l:'О, у меня было то же самое! Значит, слушайте: в 2019-м у меня был развод, и вот…'},
+  {id:'diag',d:'oops',n:'Поставить диагноз в лоб',b:15,p:6,r:0,t:'cog',l:'Да у вас классическое пограничное расстройство. Я по глазам вижу. С вас пять тысяч.'},
+  {id:'yawn',d:'oops',n:'Зевнуть',b:10,p:3,r:0,t:'feel',l:'(Вы зеваете посреди рассказа о самом страшном дне в жизни клиента. Широко.)'},
+  {id:'reply',d:'oops',n:'Ответить на сообщение',b:10,p:3,r:0,t:'fast',l:'Секундочку, это курьер… Так о чём вы? А, мама. Продолжайте.'},
+  {id:'fixall',d:'oops',n:'Срочно всё починить',b:20,p:6,r:0,t:'fast',l:'Значит так: увольняйтесь, разводитесь и запишитесь на йогу. Следующий!'},
+  {id:'supTip',d:'rare',src:'sup',n:'Совет супервизора',b:70,p:20,r:20,t:'warm',l:'Мой супервизор говорит: «Не спасайте, а будьте рядом». Я рядом.'},
+  {id:'supCase',d:'rare',src:'sup',n:'Разбор похожего случая',b:60,p:24,r:30,t:'cog',l:'У меня был похожий случай, мы разбирали его на супервизии. Там помогло вот что…'},
+  {id:'therOwn',d:'rare',src:'ther',n:'Свой опыт терапии',b:60,p:22,r:35,t:'warm',l:'Я тоже хожу к своему терапевту и знаю, как страшно в этом кресле. И как это помогает.'},
+  {id:'therCalm',d:'rare',src:'ther',n:'Спокойствие после терапии',b:70,p:16,r:10,t:'deep',l:'(Ваши собственные тревоги сегодня молчат. Клиент чувствует это и наконец расслабляется.)'},
+  {id:'eduTrick',d:'rare',src:'study',n:'Приём с курса',b:55,p:22,r:20,t:'fast',l:'На курсе нам показали одну штуку. Встаньте. Теперь сядьте. Как вы себя чувствуете?'},
+  {id:'eduBook',d:'rare',src:'study',n:'Цитата из учебника',b:65,p:16,r:10,t:'cog',l:'Как писал классик: «Человек — это то, что он делает с тем, что сделали из него». Подумайте.'}];
+const SITS = [
+  {k:'cry', c:'tissue', t:'Клиент начинает плакать, едва сев в кресло.'},
+  {k:'late', c:'latetalk', t:'Простите, пробки! Двадцать минут — это ведь ещё не опоздание?'},
+  {k:'silent', c:'waitout', t:'(Клиент молчит и смотрит в пол. Минуту. Две.)'},
+  {k:'phone', c:'phonecl', t:'Одну секунду, мне тут пишут… (достаёт телефон посреди сессии)'},
+  {k:'gift', c:'gift', t:'Это вам торт. Просто так. Ну, не совсем просто так.'},
+  {k:'angry', c:'angercl', t:'Знаете, вы меня бесите. Вот прямо сейчас.'}];
+const XLAB = {sit:'Ситуация', oops:'Усталость шепчет', rare:'Редкая'};
+// Комбо: если прошлая удачная техника с этим клиентом подготовила почву для стиля новой
+const COMBO = {warm:['deep','trauma','feel'], feel:['meaning','deep'], cog:['fast','meaning'], deep:['meaning','feel'], mystic:['feel','warm'], trauma:['warm','deep'], fast:['cog'], meaning:['cog','warm']};
+const isCombo = (cl, id) => { const p = cl.last && CARD[cl.last]; return !!(p && p.id !== id && CARD[id].d !== 'oops' && (COMBO[p.t] || []).includes(CARD[id].t)); };
+const CARD = Object.fromEntries(CARDS.concat(XCARDS).map(c => [c.id, c]));
 // Мастерство техники: ★2 после 4 удачных применений, ★3 после 10 — новое название и реплика
 const CMASTER = {
   listen:['Слышать между строк','Вы сказали «нормально» три раза. Расскажите про то, что ненормально.'],
@@ -636,7 +667,8 @@ function chance(card, cl) {
   if (t.like.includes(card.t)) c += 20;
   if (t.dis.includes(card.t)) c -= 20;
   c -= st.fat / 3 + st.cyn / 4 + Math.max(0, st.conf - 30) / 3;
-  c += DF().ch + (cStar(card.id) - 1) * 3;
+  c += DF().ch + (cStar(card.id) - 1) * 3 + (isCombo(cl, card.id) ? 8 : 0);
+  if (card.d === 'oops') c = Math.min(c, 15); // ошибка новичка почти никогда не срабатывает
   return Math.max(5, Math.min(95, Math.round(c)));
 }
 function chanceLbl(c) {
@@ -890,7 +922,7 @@ function sessionView() {
   const v = S.view, cl = S.clients.find(c => c.id === v.ci);
   let body;
   if (v.phase === 'choose') {
-    body = `<p class="note">Выберите технику. Её текст станет вашей репликой.</p><div class="hand">${v.hand.map(id => { const c = CARD[id]; return `<button class="crd" data-c="${id}"><span class="d">${c.d === 'base' ? 'Базовая' : DIRS[c.d].n}</span><b>${cName(id)}</b>${starView(id)}<span>«${cLine(id)}»</span><span class="ch">${chanceLbl(chance(c, cl))}</span></button>`; }).join('')}</div>`;
+    body = `<p class="note">Выберите технику. Её текст станет вашей репликой.</p><div class="hand">${v.hand.map(id => { const c = CARD[id]; return `<button class="crd ${c.d}" data-c="${id}"><span class="d">${c.d === 'base' ? 'Базовая' : XLAB[c.d] || DIRS[c.d].n}${isCombo(cl, id) ? ' <span class="cmb">комбо</span>' : ''}</span><b>${cName(id)}</b>${c.d === 'oops' || c.d === 'sit' ? '' : starView(id)}<span>«${cLine(id)}»</span><span class="ch">${chanceLbl(chance(c, cl))}</span></button>`; }).join('')}</div>`;
   } else {
     body = `<div class="res ${v.good ? '' : 'bad'}"><b>${v.title}</b><p>${v.fx}</p>${v.extra ? `<div class="ex"><b>${v.extra}</b></div>` : ''}<button class="btn main" data-back="1">Вернуться к делам</button></div>`;
   }
@@ -901,8 +933,14 @@ function sessionView() {
 
 function startSession(id) {
   const cl = S.clients.find(c => c.id === id);
-  const deck = [...S.deck].sort(() => Math.random() - .5);
-  S.view = {ci:id, phase:'choose', hand:deck.slice(0, 4), cline:cl.n ? pick(['Ну, вот я снова здесь.', 'Здравствуйте. Неделя была так себе.', cl.t.q]) : cl.t.q, hline:''};
+  const deck = [...S.deck].sort(() => Math.random() - .5), st = S.st;
+  const hand = deck.slice(0, 4);
+  // Ошибки новичка: при усталости, цинизме или выгорании в руку подмешиваются плохие карты
+  const tired = st.fat >= 60 || st.cyn >= 50 || st.burn >= 50;
+  if (tired && Math.random() < .5) { const oo = XCARDS.filter(c => c.d === 'oops').sort(() => Math.random() - .5); hand[hand.length - 1] = oo[0].id; if (st.fat >= 85 && hand.length > 2) hand[hand.length - 2] = oo[1].id; }
+  let cline = cl.n ? pick(['Ну, вот я снова здесь.', 'Здравствуйте. Неделя была так себе.', cl.t.q]) : cl.t.q, sit = null;
+  if (cl.n && Math.random() < .25) { sit = pick(SITS); cline = sit.t; hand.push(sit.c); cnt('sit'); }
+  S.view = {ci:id, phase:'choose', hand, cline, hline:'', sit:sit && sit.k};
   render();
 }
 
@@ -911,23 +949,26 @@ function play(id) {
   const c = chance(card, cl), roll = 1 + rnd(100);
   const f = FORMATS[S.fmt], pay = Math.round(PRICES[S.price] * 4 * (cl.t.vip ? 2 : cl.t.fam ? 1.5 : 1) * (cl.boss ? 2 : cl.ref ? 1.5 : 1) * legend() * (1 - f.cut));
   S.slots--; cl.seen = true; cl.n++; cnt('ses');
-  v.hline = cLine(id); v.phase = 'res';
+  v.hline = cLine(id); v.phase = 'res'; if (card.d === 'oops') cnt('oops');
   const fx = [];
   if (roll <= c) {
     const was = cStar(id); S.cu = S.cu || {}; S.cu[id] = (S.cu[id] || 0) + 1;
-    const dp = Math.round(card.p * (1 + lvl(card.d) * .1) * (1 + (was - 1) * .1));
+    const combo = isCombo(cl, id), dp = Math.round(card.p * (1 + lvl(card.d) * .1) * (1 + (was - 1) * .1) * (combo ? 1.2 : 1));
+    if (combo) { cnt('combo'); fx.push(`комбо: «${cName(cl.last)}» → «${cName(id)}»`); }
+    if (card.d === 'oops') cnt('oopsOk');
+    cl.last = id;
     cl.pr = clamp(cl.pr - dp); cl.tr = clamp(cl.tr + 8);
     S.fs = 0; v.good = true; v.title = `Сработало (бросок ${roll} при шансе ${c}%)`; v.cline = pick(cl.t.ok);
     fx.push(`Проблема −${dp}, Доверие +8`, ch({exp:st.exp < 20 ? 2 : 1, conf:rnd(2), emp:card.t === 'warm' ? 1 : 0}));
     if (cStar(id) > was) fx.push(cStar(id) === 3 && CMASTER[id] ? `мастерство! «${card.n}» теперь «${CMASTER[id][0]}» ★★★` : `техника «${card.n}» выросла до ★★`);
-    if (card.d !== 'base') { S.xp[card.d] = (S.xp[card.d] || 0) + 1; if (S.xp[card.d] % 5 === 0) { S.lv[card.d]++; fx.push(`уровень «${DIRS[card.d].n}» вырос до ${S.lv[card.d]}`); } }
+    if (DIRS[card.d]) { S.xp[card.d] = (S.xp[card.d] || 0) + 1; if (S.xp[card.d] % 5 === 0) { S.lv[card.d]++; fx.push(`уровень «${DIRS[card.d].n}» вырос до ${S.lv[card.d]}`); } }
   } else if ((st.anger > 70 || st.cyn > 70) && roll > 90) {
     cl.tr = clamp(cl.tr - 24); complain(); tipCue('compl');
     cnt('brk'); v.good = false; v.title = 'Срыв!'; v.cline = 'Вы сейчас на меня накричали?! Я буду жаловаться.';
     fx.push('Доверие −24', ch({eth:-5, anger:-10, anx:6}), `жалоба в ассоциацию (всего ${S.complaints})`);
   } else {
     cl.tr = clamp(cl.tr - 12); tipCue(cl.t.hard ? 'hard' : 'fail');
-    S.fs = (S.fs || 0) + 1; if (S.fs === 5) cnt('streak'); v.good = false; v.title = `Не вышло (бросок ${roll} при шансе ${c}%)`; v.cline = pick(cl.t.no);
+    cl.last = null; S.fs = (S.fs || 0) + 1; if (S.fs === 5) cnt('streak'); v.good = false; v.title = `Не вышло (бросок ${roll} при шансе ${c}%)`; v.cline = pick(cl.t.no);
     fx.push('Доверие −12', ch(Math.random() < .5 ? {anx:3, conf:-1} : {anger:3, conf:-1}));
   }
   const hard = cl.t.hard ? 2 : 1;
@@ -975,6 +1016,8 @@ function act(id) {
   if (id === 'mentor') { t = 'Супервизанты'; const pay = 20000 + rkIdx() * 6000; earn(pay); cnt('mentor');
     r = pick(['Супервизантка принесла случай, на котором вы сами споткнулись пять лет назад. Вы сделали вид, что всегда знали ответ.', 'Молодой коллега спросил, бывает ли у вас синдром самозванца. Вы ответили «нет» и почувствовали его особенно остро.', 'Три супервизанта, три «а у меня клиент молчит». Вы молча выслушали всех. Им понравилось.']) + ' ' + ch({money:pay, refl:2, rep:1, fat:4}); }
   if (id === 'school') { t = 'Своя школа'; S.school = true; r = 'Вы сняли помещение, напечатали сертификаты и набрали первый поток. Восемь студентов смотрят на вас так, как вы когда-то смотрели на своих преподавателей. ' + ch({fame:8, rep:4, anx:5}); }
+  if (id === 'sup') r += rareDrop('sup', .25);
+  if (id === 'ther') r += rareDrop('ther', .2);
   modal(t, `<p>${r}</p>`);
 }
 
@@ -1117,6 +1160,13 @@ function progInfo(d, f) {
   if (cs.length) add.push('карты: ' + cs.map(c => c.n).join(', '));
   return add.concat(fxText(progFx(d, f))).join('; ');
 }
+// Редкая карта: шанс получить после супервизии, личной терапии или курса
+function rareDrop(src, p) {
+  const opts = XCARDS.filter(c => c.d === 'rare' && c.src === src && !S.deck.includes(c.id));
+  if (!opts.length || Math.random() >= p) return '';
+  const c = pick(opts); S.deck.push(c.id); cnt('rare');
+  return ` <span class="up">Редкая карта в колоде: «${c.n}»!</span>`;
+}
 function applyProg(d, f) {
   const F = FORMS[f];
   S.money -= F.c;
@@ -1129,7 +1179,7 @@ function applyProg(d, f) {
   if (cs.length) r += ' Новые карты: ' + cs.map(c => `«${c.n}»`).join(', ') + '.';
   if (f === 'online' && Math.random() < .25) r += ' Последний урок оказался продажей марафона за 150 000 ₽. ' + ch({eth:-3, cyn:4}) + '.';
   S.edu.push(progName(d, f)); cnt('study');
-  return r;
+  return r + rareDrop('study', f === 'yt' ? .05 : .15);
 }
 function progList(d, free, btn) {
   return FKEYS.map((f, i) => { const F = FORMS[f], ok = S.money >= F.c && free >= F.u;
@@ -2011,6 +2061,10 @@ const ACH = [
   {id:'chal3', n:'Аскет', d:'доработать до конца, выдержав три испытания', f:() => full() && chHeld().length >= 3},
   {id:'star3', n:'Мастер техники', d:'довести одну технику до ★★★', f:() => Object.keys(S.cu || {}).some(k => cStar(k) === 3)},
   {id:'star5', n:'Мастерская колода', d:'пять техник на ★★★ за одну партию', f:() => Object.keys(S.cu || {}).filter(k => cStar(k) === 3).length >= 5},
+  {id:'oops', n:'Ошибка новичка', d:'сыграть карту, которую подсунула усталость', f:() => C('oops') >= 1},
+  {id:'oopsOk', n:'Зевок, который сработал', d:'ошибка новичка вдруг сработала', f:() => C('oopsOk') >= 1},
+  {id:'rare3', n:'Коллекционер редкостей', d:'три редкие карты за партию', f:() => C('rare') >= 3},
+  {id:'combo10', n:'Комбо-мастер', d:'двадцать пять комбо за партию', f:() => C('combo') >= 25},
   {id:'ends5', n:'Пять жизней', d:'открыть пять финалов', f:() => endsSeen().length >= 5},
   {id:'ends12', n:'Почти всё видел', d:'открыть двенадцать финалов', f:() => endsSeen().length >= 12}];
 const achSeen = () => { try { return JSON.parse(localStorage.getItem(ACH_KEY)) || []; } catch (e) { return []; } };
