@@ -1317,7 +1317,7 @@ function specials() {
   if (Math.random() < .65) { const seen = S.scamSeen || [], left = SCAMS.map((x, i) => i).filter(i => !seen.includes(i)), i = pick(left.length ? left : SCAMS.map((x, j) => j));
     sh.all.push({t:'scam', i}); sp.push(sh.all.length - 1); S.scamSeen = seen.concat(i); }
   const stars = STARS.map((x, i) => i).filter(i => !(S.starSeen || []).includes(i) && ds.includes(STARS[i].d));
-  if (stars.length && (S.stage === 'create' ? Math.random() < .15 : S.month >= 4 && Math.random() < .25)) {
+  if (stars.length && (S.stage === 'create' ? Math.random() < .25 : S.month >= 3 && Math.random() < .34)) {
     const own = stars.filter(i => STARS[i].d in S.lv || STARS[i].d === S.dir), i = own.length && Math.random() < .5 ? pick(own) : pick(stars);
     sh.all.push({t:'star', i}); sp.unshift(sh.all.length - 1); S.starSeen = (S.starSeen || []).concat(i); }
   if (S.stage !== 'create') for (const k of Object.keys(FREE).sort(() => Math.random() - .5).slice(0, 2)) { sh.all.push({t:'free', k}); sp.push(sh.all.length - 1); }
@@ -1398,8 +1398,10 @@ function applyOffer(o) {
   }
   if (o.t === 'scam') {
     const sc = SCAMS[o.i], roll = Math.random(); S.money -= c; S.edu.push(sc.n); cnt('study'); cnt('scam');
-    if (roll < .45) return sc.r[0] + ' ' + ch({conf:6, eth:-3, cyn:3}) + '.';
-    if (roll < .7) return sc.r[1] + ' ' + ch({rep:-6, eth:-5, fear:3}) + '.';
+    if (roll < .3) return sc.r[0] + ' ' + ch({conf:6, eth:-3, cyn:3}) + '.';
+    if (roll < .7) { const cm = S.stage === 'game' && Math.random() < .35;
+      if (cm) complain();
+      return sc.r[1] + ' ' + ch({rep:-8, eth:-5, fear:3}) + '.' + (cm ? ` <span class="warn">Клиентка нашла ваш сертификат в соцсетях и написала жалобу в ассоциацию: «Меня лечил${g('а', '')} ${g('выпускница', 'выпускник')} курса „${esc(sc.n)}“».</span>` : ''); }
     if (sc.adx && S.stage === 'game') S.adx = (S.adx || 0) + sc.adx;
     return sc.r[2] + ' ' + ch(Object.assign({conf:2}, sc.g)) + '.';
   }
