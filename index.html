@@ -95,7 +95,7 @@ button,select,input{font:inherit;font-size:16px}
 .mod{background:var(--card);color:var(--ink);border-radius:16px;max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:22px}
 .mod ul{padding-left:20px}.mod li{margin:3px 0}
 .opt{display:block;width:100%;margin:8px 0}
-.warn{color:var(--red);font-weight:500}.gall{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tag.lock{opacity:.6;font-style:italic}.up{color:var(--teal,#2d7d7a);font-weight:600}
+.warn{color:var(--red);font-weight:500}.gall{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tag.lock{opacity:.6;font-style:italic}.xpb{height:8px;border-radius:4px;background:rgba(0,0,0,.08);overflow:hidden;margin:6px 0 2px}.xpb span{display:block;height:100%;background:var(--teal,#2d7d7a)}.xps{margin:10px 0}.up{color:var(--teal,#2d7d7a);font-weight:600}
 .goal{border:2px dashed var(--mus,#e2a52b);border-radius:12px;padding:10px 14px;margin:10px 0}.goal small{display:block;color:var(--mut)}
 .fld{display:grid;gap:6px;margin:12px 0}.fld input,.fld select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px}
 .seg{display:flex;flex-wrap:wrap;gap:8px}.btn.on{background:var(--plum);color:#fff;border-color:var(--plum)}
@@ -1788,7 +1788,51 @@ function galleryView() {
   return `<div class="tip gal" style="margin-bottom:14px"><b>Открыто финалов: ${seen.length} из ${all.length}</b><div class="gall">${all.map(k => seen.includes(k)
     ? `<span class="tag ${k === S.end ? 'st' : ''}">${nm(k)}</span>` : `<span class="tag lock" title="${ENDHINT[k] || ''}">??? · ${ENDHINT[k] || ''}</span>`).join('')}</div></div>`;
 }
-function endGame(id) { S.stage = 'end'; S.end = id; endsAdd(id); stat('end'); closeModal(); render(); window.scrollTo(0, 0); }
+// ---------- Стаж: уровень игрока, копится между партиями в этом браузере ----------
+// Очки за партию: месяцы, доведённые клиенты, прорывы в историях, звание, финал (новый — больше).
+// «Тишина» даёт только очки за прожитые месяцы и клиентов, без бонуса финала.
+const XP_KEY = 'psy-sim-xp';
+const XPLV = ['Студент на практике', 'Волонтёр телефона доверия', 'Психолог на полставки', 'Психолог с визитками', 'Психолог с фикусом',
+  'Свой человек на супервизии', 'Психолог с очередью', 'Психолог, которого советуют', 'Тот самый психолог', 'Психолог с книжной полкой',
+  'Почётный член ассоциации', 'Психолог, который всё видел', 'Гроза интернет-коучей', 'Психолог из сериала', 'Мэтр с бородой (или без)',
+  'Психолог, которого цитируют', 'Ходячий учебник', 'Отец (или мать) направления', 'Психолог из анекдотов', 'Живой классик'];
+const xpNeed = n => 12 * n * (n + 1); // сколько всего стажа нужно для уровня n + 1
+const xpTotal = () => { try { return +localStorage.getItem(XP_KEY) || 0; } catch (e) { return 0; } };
+function xpLevel(x) { let n = 0; while (n < XPLV.length - 1 && x >= xpNeed(n + 1)) n++; return n; }
+function xpGain(id, isNew) {
+  const c = S.cnt || {}, wins = (S.stories || []).filter(x => x.e === 'win').length, r = [];
+  const add = (l, v) => { if (v > 0) r.push({l, v}); };
+  add(`месяцев практики: ${S.month}`, S.month);
+  add(`доведено клиентов: ${c.fin || 0}`, (c.fin || 0) * 4);
+  add(`прорывов в историях: ${wins}`, wins * 6);
+  add(`звание «${RANKS[S.rk || 0]}»`, (S.rk || 0) * 12);
+  if (id !== 'silence') { add('финал', 15); if (isNew) add('новый финал', 40); }
+  return r;
+}
+function xpAward(id, isNew) {
+  if (S.xpG) return;
+  const r = xpGain(id, isNew), sum = r.reduce((a, x) => a + x.v, 0), was = xpTotal();
+  try { localStorage.setItem(XP_KEY, String(was + sum)); } catch (e) {}
+  S.xpG = {r, sum, was};
+}
+function xpBar(x) {
+  const n = xpLevel(x), top = n >= XPLV.length - 1, lo = n ? xpNeed(n) : 0, hi = xpNeed(n + 1);
+  const pct = top ? 100 : Math.round((x - lo) / (hi - lo) * 100);
+  return `<div class="xpb"><span style="width:${pct}%"></span></div><small class="note">${top ? 'Максимальный уровень' : `До уровня ${n + 2}: ${hi - x} стажа`}</small>`;
+}
+function xpView() {
+  const g = S.xpG; if (!g) return '';
+  const x = g.was + g.sum, n = xpLevel(x), up = n > xpLevel(g.was);
+  return `<div class="tip" style="margin-bottom:14px"><b>Стаж: +${g.sum}</b><p class="note">${g.r.map(i => `${i.l} (+${i.v})`).join(' · ')}</p>
+    ${up ? `<p class="up">Новый уровень игрока: ${n + 1}, «${XPLV[n]}»!</p>` : `<p>Уровень игрока ${n + 1}: «${XPLV[n]}»</p>`}${xpBar(x)}
+    <p class="note">Стаж копится от партии к партии и не сгорает, даже если герой разорился.</p></div>`;
+}
+function xpStart() {
+  const x = xpTotal(), n = xpLevel(x);
+  if (!x) return '<p class="note">Каждая партия добавляет стаж. Он копится от игры к игре и повышает ваш уровень игрока.</p>';
+  return `<div class="tip xps"><b>Уровень игрока ${n + 1}: «${XPLV[n]}»</b>${xpBar(x)}</div>`;
+}
+function endGame(id) { S.stage = 'end'; S.end = id; xpAward(id, id !== 'silence' && !endsSeen().includes(id)); endsAdd(id); stat('end'); closeModal(); render(); window.scrollTo(0, 0); }
 
 // Эпилог: метод, мечты, книга, школа — чтобы похожие финалы читались по-разному
 const DREPI = {trip:'Каждое лето вы уезжаете к морю и выключаете телефон. Клиенты знают и терпят.',
@@ -1838,6 +1882,7 @@ function endView() {
   ${S.end === 'silence' ? '' : epilogue()}
   <p class="note">Деньги: ${rub(S.money)} · Репутация ${st.rep} · Известность ${st.fame} · Опыт ${st.exp} · Выгорание ${st.burn}</p>
   ${S.end === 'silence' ? '' : storiesView()}
+  ${S.end === 'silence' ? '' : xpView()}
   ${nearView()}
   ${S.end === 'silence' ? '' : galleryView()}
   ${endPromo(S.end)}
@@ -1948,7 +1993,7 @@ function createView() {
     <div class="fld"><span>Пол</span><div class="seg"><button class="btn ${S.sex === 'f' ? 'on' : ''}" data-sex="f">Женщина</button><button class="btn ${S.sex === 'm' ? 'on' : ''}" data-sex="m">Мужчина</button></div></div>
     <div class="fld"><span>Возраст</span><div class="seg"><button class="btn ${S.age === 'young' ? 'on' : ''}" data-age="young">23–29<small>устаёт меньше, доверяют меньше</small></button><button class="btn ${S.age === 'mid' ? 'on' : ''}" data-age="mid">30–44<small>сбалансированный старт</small></button><button class="btn ${S.age === 'old' ? 'on' : ''}" data-age="old">45+<small>доверяют больше, устаёт быстрее</small></button></div></div>
     <div class="fld"><span>Внешность</span><div class="faces">${FACES[S.sex][S.age].map((id, i) => `<button class="face ${id === faceId() ? 'on' : ''}" data-face="${id}" aria-pressed="${id === faceId()}" aria-label="Портрет ${i + 1}"><img src="img/hero/${id}.webp" width="92" height="92" alt=""></button>`).join('')}</div><small class="note">По ходу игры лицо будет меняться: от успехов, тревоги и усталости.</small></div>
-    <button class="btn main" data-next="1">К опроснику</button></div><div><div class="scene"><img class="hero-img" src="img/hero-${S.sex === 'm' ? 'm' : 'f'}.webp" width="1024" height="680" alt="Психолог в кресле слушает клиента"></div><div class="promos">${linkCard('pz')}</div></div></div></div>`;
+    ${xpStart()}<button class="btn main" data-next="1">К опроснику</button></div><div><div class="scene"><img class="hero-img" src="img/hero-${S.sex === 'm' ? 'm' : 'f'}.webp" width="1024" height="680" alt="Психолог в кресле слушает клиента"></div><div class="promos">${linkCard('pz')}</div></div></div></div>`;
   if (S.step === 1) { const q = QUIZ[S.qi]; return head + `<div class="panel" style="max-width:640px"><p class="note">Вопрос ${S.qi + 1} из ${QUIZ.length}</p><h2>${q.q}</h2>${q.a.map((a, i) => `<button class="btn opt" data-qa="${i}">${a[0]}</button>`).join('')}</div></div>`; }
   if (S.step === 2) {
     const top = dirKeys().sort((a, b) => (S.score[b] || 0) - (S.score[a] || 0)).slice(0, 3);
