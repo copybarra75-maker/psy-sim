@@ -2262,6 +2262,17 @@ function stat(kind) {
   try { fetch(CFG.supabaseUrl + '/rest/v1/game_stats', {method:'POST', keepalive:true, headers:{apikey:CFG.supabaseKey, 'Content-Type':'application/json', Prefer:'return=minimal'}, body:JSON.stringify(row)}).catch(() => {}); } catch (e) {}
 }
 const STAT_V = '2026-12-10';
+// ---------- Цели Яндекс Метрики (счётчик в <head>, работает только на psy-sim.ru) ----------
+// game_start — начал партию, game_end — дошёл до финала (параметр: какой), book_click / tg_click / site_click — ушёл по ссылке автора.
+const YM_ID = 115010388;
+function goal(name, params) { try { if (typeof window.ym === 'function') window.ym(YM_ID, 'reachGoal', name, params || {}); } catch (e) {} }
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
+  const h = a.href;
+  if (/litres\.ru/.test(h)) goal('book_click', {url:h});
+  else if (/\/\/t\.me\//.test(h)) goal('tg_click', {url:h});
+  else if (/andreycbt\.ru/.test(h)) goal('site_click', {url:h});
+}, true);
 // ---------- Галерея финалов: какие уже открыты в этом браузере ----------
 // «Тишину» в галерею не включаем: её нельзя превращать в цель для коллекции.
 const ENDS_KEY = 'psy-sim-ends';
@@ -2419,7 +2430,7 @@ function xpStart() {
   const has = XPRW.filter(r => r.lv <= n + 1), nx = XPRW.find(r => r.lv > n + 1);
   return `<div class="tip xps"><b>Уровень игрока ${n + 1}: «${XPLV[n]}»</b>${xpBar(x)}${has.length ? `<p class="note">Бонусы в этой партии: ${has.map(r => r.t).join('; ')}.</p>` : ''}${nx ? `<p class="note">Следующая награда на уровне ${nx.lv}: ${nx.t}.</p>` : ''}</div>`;
 }
-function endGame(id) { S.stage = 'end'; S.end = id; const isNew = id !== 'silence' && !endsSeen().includes(id); endsAdd(id); achAward(); xpAward(id, isNew); stat('end'); closeModal(); render(); window.scrollTo(0, 0); }
+function endGame(id) { S.stage = 'end'; S.end = id; const isNew = id !== 'silence' && !endsSeen().includes(id); endsAdd(id); achAward(); xpAward(id, isNew); stat('end'); goal('game_end', {ending:id}); closeModal(); render(); window.scrollTo(0, 0); }
 
 // Эпилог: метод, мечты, книга, школа — чтобы похожие финалы читались по-разному
 const DREPI = {trip:'Каждое лето вы уезжаете к морю и выключаете телефон. Клиенты знают и терпят.',
@@ -2642,7 +2653,7 @@ function startGame() {
   S.slots = slotMax() + (xpHas(9) ? 1 : 0);
   S.money += DF().money; if (hasCh('online')) S.fmt = 'online';
   S.cnt = {}; S.rk = rkIdx(); syncDeck(); newGoal(1);
-  S.stage = 'game'; S.gid = ''; stat('start'); render();
+  S.stage = 'game'; S.gid = ''; stat('start'); goal('game_start', {dir:S.dir}); render();
   // награда 10-го уровня: кошку предлагаем, а не выдаём, иначе другие питомцы не появляются
   if (xpHas(10) && !S.pet) modal('Юнг ждёт у подъезда', `<div class="evr"><span class="ava">${petImg('cat1', 96)}</span><div><p>У подъезда сидит знакомая кошка. Она смотрит на вас так, будто вы уже договорились. Взять её домой? Питомцев можно держать двух, так что потом к Юнгу можно завести кого-нибудь ещё.</p></div></div>`,
     [{l:'Взять Юнга', s:'кошка с первого дня, бесплатно и без расходов на корм', f:() => { S.pet = {k:'cat', img:'cat1', name:'Юнг', m:1, jung:1}; closeModal(); render(); }},
