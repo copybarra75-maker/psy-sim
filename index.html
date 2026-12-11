@@ -736,22 +736,22 @@ function play(id) {
   const v = S.view, cl = S.clients.find(c => c.id === v.ci), card = CARD[id], st = S.st;
   const c = chance(card, cl), roll = 1 + rnd(100);
   const f = FORMATS[S.fmt], pay = Math.round(PRICES[S.price] * 4 * (cl.t.vip ? 2 : cl.t.fam ? 1.5 : 1) * (cl.boss ? 2 : cl.ref ? 1.5 : 1) * legend() * (1 - f.cut));
-  S.slots--; cl.seen = true; cl.n++;
+  S.slots--; cl.seen = true; cl.n++; cnt('ses');
   v.hline = card.l; v.phase = 'res';
   const fx = [];
   if (roll <= c) {
     const dp = Math.round(card.p * (1 + lvl(card.d) * .1));
     cl.pr = clamp(cl.pr - dp); cl.tr = clamp(cl.tr + 8);
-    v.good = true; v.title = `Сработало (бросок ${roll} при шансе ${c}%)`; v.cline = pick(cl.t.ok);
+    S.fs = 0; v.good = true; v.title = `Сработало (бросок ${roll} при шансе ${c}%)`; v.cline = pick(cl.t.ok);
     fx.push(`Проблема −${dp}, Доверие +8`, ch({exp:st.exp < 20 ? 2 : 1, conf:rnd(2), emp:card.t === 'warm' ? 1 : 0}));
     if (card.d !== 'base') { S.xp[card.d] = (S.xp[card.d] || 0) + 1; if (S.xp[card.d] % 5 === 0) { S.lv[card.d]++; fx.push(`уровень «${DIRS[card.d].n}» вырос до ${S.lv[card.d]}`); } }
   } else if ((st.anger > 70 || st.cyn > 70) && roll > 90) {
     cl.tr = clamp(cl.tr - 24); complain(); tipCue('compl');
-    v.good = false; v.title = 'Срыв!'; v.cline = 'Вы сейчас на меня накричали?! Я буду жаловаться.';
+    cnt('brk'); v.good = false; v.title = 'Срыв!'; v.cline = 'Вы сейчас на меня накричали?! Я буду жаловаться.';
     fx.push('Доверие −24', ch({eth:-5, anger:-10, anx:6}), `жалоба в ассоциацию (всего ${S.complaints})`);
   } else {
     cl.tr = clamp(cl.tr - 12); tipCue(cl.t.hard ? 'hard' : 'fail');
-    v.good = false; v.title = `Не вышло (бросок ${roll} при шансе ${c}%)`; v.cline = pick(cl.t.no);
+    S.fs = (S.fs || 0) + 1; if (S.fs === 5) cnt('streak'); v.good = false; v.title = `Не вышло (бросок ${roll} при шансе ${c}%)`; v.cline = pick(cl.t.no);
     fx.push('Доверие −12', ch(Math.random() < .5 ? {anx:3, conf:-1} : {anger:3, conf:-1}));
   }
   const hard = cl.t.hard ? 2 : 1;
@@ -769,7 +769,7 @@ function act(id) {
   const a = ACTS.find(x => x.id === id), st = S.st;
   if (id === 'study') return studyModal();
   if (id === 'home') return homeModal();
-  S.slots -= a.s; S.money -= a.c;
+  S.slots -= a.s; S.money -= a.c; cnt('a_' + id);
   let t = '', r = '';
   if (id === 'rest') { t = 'Отдых'; r = 'Вы весь день не отвечали на сообщения. Это было прекрасно. ' + ch({fat:-25, anx:-5, anger:-4}); }
   if (id === 'sport') { t = 'Спорт'; cnt('sport'); const n = (S.cnt || {}).sport;
@@ -1788,6 +1788,65 @@ function galleryView() {
   return `<div class="tip gal" style="margin-bottom:14px"><b>Открыто финалов: ${seen.length} из ${all.length}</b><div class="gall">${all.map(k => seen.includes(k)
     ? `<span class="tag ${k === S.end ? 'st' : ''}">${nm(k)}</span>` : `<span class="tag lock" title="${ENDHINT[k] || ''}">??? · ${ENDHINT[k] || ''}</span>`).join('')}</div></div>`;
 }
+// ---------- Достижения: копятся между партиями в этом браузере, проверяются в конце партии ----------
+// На «Тишине» не выдаются (как и галерея финалов). Каждое новое достижение даёт +10 стажа.
+const ACH_KEY = 'psy-sim-ach';
+const full = () => S.month >= MAXM, C = k => (S.cnt || {})[k] || 0;
+const ACH = [
+  {id:'first', n:'Первый блин', d:'закончить первую партию', f:() => true},
+  {id:'full', n:'От звонка до звонка', d:'доработать до последнего месяца', f:full},
+  {id:'fin10', n:'Десять историй успеха', d:'довести 10 клиентов за партию', f:() => C('fin') >= 10},
+  {id:'fin25', n:'Город стал спокойнее', d:'довести 25 клиентов за партию', f:() => C('fin') >= 25},
+  {id:'boss3', n:'Укротитель трудных', d:'справиться с тремя «Трудными клиентами месяца»', f:() => C('boss') >= 3},
+  {id:'nocompl', n:'Ни одной жалобы', d:'доработать до конца без единой жалобы', f:() => full() && !S.complaints},
+  {id:'compl2', n:'Письмо из ассоциации', d:'получить две жалобы и сохранить лицензию', f:() => S.complaints >= 2 && S.end !== 'license'},
+  {id:'brk', n:'Ну вы и нервный', d:'сорваться на клиента', f:() => C('brk') >= 1},
+  {id:'streak', n:'Чёрная полоса', d:'пять неудачных сессий подряд', f:() => C('streak') >= 1},
+  {id:'wins4', n:'Сценарист чужих жизней', d:'четыре прорыва в сквозных историях', f:() => (S.stories || []).filter(x => x.e === 'win').length >= 4},
+  {id:'coach', n:'Ушла к коучу', d:'потерять клиента сквозной истории', f:() => (S.stories || []).some(x => x.e === 'coach')},
+  {id:'legend', n:'Живая легенда', d:'получить звание «Легенда профессии»', f:() => (S.rk || 0) >= 4},
+  {id:'mil', n:'Миллионер с кушеткой', d:'закончить партию с миллионом на счету', f:() => S.money >= 1000000},
+  {id:'mil3', n:'Три миллиона и фикус', d:'закончить партию с тремя миллионами', f:() => S.money >= 3000000},
+  {id:'quit12', n:'Бизнес-план не задался', d:'разориться раньше 12-го месяца', f:() => S.end === 'quit' && S.month < 12},
+  {id:'cheap', n:'Почти бесплатно', d:'проработать год по самой низкой цене', f:() => (S.cheapM || 0) >= 12},
+  {id:'vip', n:'Дорого-богато', d:'закончить партию с ценой 15 000 ₽ за встречу', f:() => S.price === 3},
+  {id:'edu5', n:'Коллекционер дипломов', d:'пройти пять курсов за партию', f:() => (S.edu || []).length >= 5},
+  {id:'novuz', n:'Самоучка', d:'доработать до конца без высшего образования', f:() => full() && S.vuz === 'none'},
+  {id:'dirs3', n:'Эклектик', d:'освоить три направления', f:() => Object.keys(S.lv || {}).length >= 3},
+  {id:'secret', n:'Поле позвало', d:'открыть секретное направление', f:() => !!S.secret},
+  {id:'fired', n:'Уволен по собственному нежеланию', d:'вылететь из клиники', f:() => C('fired') >= 1},
+  {id:'move3', n:'Кочевник', d:'трижды сменить место работы', f:() => C('move') >= 3},
+  {id:'online', n:'Психолог в тапочках', d:'доработать до конца онлайн', f:() => full() && S.fmt === 'online'},
+  {id:'wed', n:'Сапожник с сапогами', d:'сыграть свадьбу', f:() => !!S.married},
+  {id:'kid', n:'Ребёнок психолога', d:'стать родителем', f:() => !!S.kid},
+  {id:'pet', n:'Лучший супервизор — кот', d:'завести питомца', f:() => !!S.pet},
+  {id:'fish', n:'Рыбки тоже слушают', d:'завести рыбок', f:() => (S.pet || {}).k === 'fish'},
+  {id:'sport', n:'Психолог в легинсах', d:'десять тренировок за партию', f:() => C('sport') >= 10},
+  {id:'norest', n:'Отдых для слабых', d:'доработать до конца, ни разу не взяв выходной', f:() => full() && !C('a_rest')},
+  {id:'sup', n:'Вечный супервизант', d:'десять супервизий за партию', f:() => C('a_sup') >= 10},
+  {id:'ther', n:'Терапевт тоже человек', d:'шесть встреч с личным терапевтом', f:() => C('a_ther') >= 6},
+  {id:'book', n:'Автор книги', d:'дописать книгу', f:() => !!S.bookDone},
+  {id:'school', n:'Своя школа', d:'открыть свою школу', f:() => !!S.school},
+  {id:'group', n:'Хор тревожных', d:'провести пять групп', f:() => C('group') >= 5},
+  {id:'mentor', n:'Наставник', d:'пять встреч с супервизантами', f:() => C('mentor') >= 5},
+  {id:'lect', n:'Лектор', d:'пять удачных лекций', f:() => C('lect') >= 5},
+  {id:'zen', n:'Дзен', d:'доработать до конца с нулевым выгоранием', f:() => full() && S.st.burn <= 0},
+  {id:'ends5', n:'Пять жизней', d:'открыть пять финалов', f:() => endsSeen().length >= 5},
+  {id:'ends12', n:'Почти всё видел', d:'открыть двенадцать финалов', f:() => endsSeen().length >= 12}];
+const achSeen = () => { try { return JSON.parse(localStorage.getItem(ACH_KEY)) || []; } catch (e) { return []; } };
+function achAward() {
+  if (S.achNew || S.end === 'silence') return;
+  const had = achSeen(), nw = ACH.filter(a => !had.includes(a.id) && (() => { try { return a.f(); } catch (e) { return false; } })()).map(a => a.id);
+  try { localStorage.setItem(ACH_KEY, JSON.stringify(had.concat(nw))); } catch (e) {}
+  S.achNew = nw;
+}
+function achView(open) {
+  const seen = achSeen(), nw = S.achNew || [];
+  const list = ACH.map(a => seen.includes(a.id) ? `<span class="tag ${nw.includes(a.id) ? 'st' : ''}" title="${a.d}">${a.n}</span>` : `<span class="tag lock">??? · ${a.d}</span>`).join('');
+  return `<div class="tip gal" style="margin-bottom:14px">${nw.length ? `<p class="up">Новые достижения: ${nw.map(i => ACH.find(a => a.id === i).n).join(', ')} (+${nw.length * 10} стажа)</p>` : ''}
+    <details${open ? ' open' : ''}><summary><b>Достижения: ${seen.filter(i => ACH.some(a => a.id === i)).length} из ${ACH.length}</b></summary><div class="gall">${list}</div></details></div>`;
+}
+
 // ---------- Стаж: уровень игрока, копится между партиями в этом браузере ----------
 // Очки за партию: месяцы, доведённые клиенты, прорывы в историях, звание, финал (новый — больше).
 // «Тишина» даёт только очки за прожитые месяцы и клиентов, без бонуса финала.
@@ -1807,6 +1866,7 @@ function xpGain(id, isNew) {
   add(`прорывов в историях: ${wins}`, wins * 6);
   add(`звание «${RANKS[S.rk || 0]}»`, (S.rk || 0) * 12);
   if (id !== 'silence') { add('финал', 15); if (isNew) add('новый финал', 40); }
+  if ((S.achNew || []).length) add(`новых достижений: ${S.achNew.length}`, S.achNew.length * 10);
   return r;
 }
 function xpAward(id, isNew) {
@@ -1853,7 +1913,7 @@ function xpStart() {
   const has = XPRW.filter(r => r.lv <= n + 1), nx = XPRW.find(r => r.lv > n + 1);
   return `<div class="tip xps"><b>Уровень игрока ${n + 1}: «${XPLV[n]}»</b>${xpBar(x)}${has.length ? `<p class="note">Бонусы в этой партии: ${has.map(r => r.t).join('; ')}.</p>` : ''}${nx ? `<p class="note">Следующая награда на уровне ${nx.lv}: ${nx.t}.</p>` : ''}</div>`;
 }
-function endGame(id) { S.stage = 'end'; S.end = id; xpAward(id, id !== 'silence' && !endsSeen().includes(id)); endsAdd(id); stat('end'); closeModal(); render(); window.scrollTo(0, 0); }
+function endGame(id) { S.stage = 'end'; S.end = id; const isNew = id !== 'silence' && !endsSeen().includes(id); endsAdd(id); achAward(); xpAward(id, isNew); stat('end'); closeModal(); render(); window.scrollTo(0, 0); }
 
 // Эпилог: метод, мечты, книга, школа — чтобы похожие финалы читались по-разному
 const DREPI = {trip:'Каждое лето вы уезжаете к морю и выключаете телефон. Клиенты знают и терпят.',
@@ -1906,6 +1966,7 @@ function endView() {
   ${S.end === 'silence' ? '' : xpView()}
   ${nearView()}
   ${S.end === 'silence' ? '' : galleryView()}
+  ${S.end === 'silence' ? '' : achView((S.achNew || []).length > 0)}
   ${endPromo(S.end)}
   <button class="btn main" data-restart="1">Играть заново</button></div>${S.end === 'silence' ? `<div class="scene">${scene(null)}</div>` : `<div class="port">${heroImg(S.end === 'patient' ? 'tired' : 'joy')}</div>`}</div></div>`;
 }
@@ -2014,7 +2075,7 @@ function createView() {
     <div class="fld"><span>Пол</span><div class="seg"><button class="btn ${S.sex === 'f' ? 'on' : ''}" data-sex="f">Женщина</button><button class="btn ${S.sex === 'm' ? 'on' : ''}" data-sex="m">Мужчина</button></div></div>
     <div class="fld"><span>Возраст</span><div class="seg"><button class="btn ${S.age === 'young' ? 'on' : ''}" data-age="young">23–29<small>устаёт меньше, доверяют меньше</small></button><button class="btn ${S.age === 'mid' ? 'on' : ''}" data-age="mid">30–44<small>сбалансированный старт</small></button><button class="btn ${S.age === 'old' ? 'on' : ''}" data-age="old">45+<small>доверяют больше, устаёт быстрее</small></button></div></div>
     <div class="fld"><span>Внешность</span><div class="faces">${FACES[S.sex][S.age].map((id, i) => `<button class="face ${id === faceId() ? 'on' : ''}" data-face="${id}" aria-pressed="${id === faceId()}" aria-label="Портрет ${i + 1}"><img src="img/hero/${id}.webp" width="92" height="92" alt=""></button>`).join('')}</div><small class="note">По ходу игры лицо будет меняться: от успехов, тревоги и усталости.</small></div>
-    ${xpStart()}<button class="btn main" data-next="1">К опроснику</button></div><div><div class="scene"><img class="hero-img" src="img/hero-${S.sex === 'm' ? 'm' : 'f'}.webp" width="1024" height="680" alt="Психолог в кресле слушает клиента"></div><div class="promos">${linkCard('pz')}</div></div></div></div>`;
+    ${xpStart()}${achSeen().length ? achView(false) : ''}<button class="btn main" data-next="1">К опроснику</button></div><div><div class="scene"><img class="hero-img" src="img/hero-${S.sex === 'm' ? 'm' : 'f'}.webp" width="1024" height="680" alt="Психолог в кресле слушает клиента"></div><div class="promos">${linkCard('pz')}</div></div></div></div>`;
   if (S.step === 1) { const q = QUIZ[S.qi]; return head + `<div class="panel" style="max-width:640px"><p class="note">Вопрос ${S.qi + 1} из ${QUIZ.length}</p><h2>${q.q}</h2>${q.a.map((a, i) => `<button class="btn opt" data-qa="${i}">${a[0]}</button>`).join('')}</div></div>`; }
   if (S.step === 2) {
     const top = dirKeys().sort((a, b) => (S.score[b] || 0) - (S.score[a] || 0)).slice(0, 3);
