@@ -2195,6 +2195,7 @@ function finishMonth() {
   if (S.dek > 0) { S.slots = Math.min(S.slots, 4); S.dek--; } else if (S.kid && kidAge() < 3) S.slots--;
   S.slots = Math.max(2, Math.min(slotMax(), S.slots - (S.lost || 0))); S.lost = 0;
   if (S.month % 6 === 0) stat('month');
+  if (S.month === 11) goal('turn10'); else if (S.month === 21) goal('turn20');  // сделано 10 / 20 ходов (ход = месяц)
   S.clients.forEach(c => c.seen = false);
   closeModal(); render();
 }
@@ -2263,7 +2264,7 @@ function stat(kind) {
 }
 const STAT_V = '2026-12-10';
 // ---------- Цели Яндекс Метрики (счётчик в <head>, работает только на psy-sim.ru) ----------
-// game_start — начал партию, game_end — дошёл до финала (параметр: какой), book_click / tg_click / site_click — ушёл по ссылке автора.
+// game_start — начал партию, turn10 / turn20 — сделал 10 / 20 ходов, game_end — дошёл до финала (параметр: какой), book_click / tg_click / site_click — ушёл по ссылке автора.
 const YM_ID = 115010388;
 function goal(name, params) { try { if (typeof window.ym === 'function') window.ym(YM_ID, 'reachGoal', name, params || {}); } catch (e) {} }
 document.addEventListener('click', e => {
