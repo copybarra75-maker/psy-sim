@@ -112,7 +112,7 @@ button,select,input{font:inherit;font-size:16px}
 .pet{padding:0;border:3px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;cursor:pointer;aspect-ratio:1}
 .pet img{display:block;width:100%;height:100%;object-fit:cover}.pet:hover{border-color:var(--plum)}.pet.on{border-color:var(--plum);box-shadow:0 0 0 3px var(--mus)}
 .pet:focus-visible{outline:3px solid var(--mus);outline-offset:3px}
-.ava.pa img{transform:none}.opt .pk{float:left;width:44px;height:44px;border-radius:50%;margin:0 12px 0 0;background:#fff}.petc{display:flex;gap:10px;align-items:center;margin:10px 0}.petc .ava{width:64px;height:64px}
+.ava.pa img{transform:none}.opt .pk{float:left;width:44px;height:44px;border-radius:50%;margin:0 12px 0 0;background:#fff}.opt .ava.mk{float:left;width:72px;height:72px;margin:-8px 14px -8px 0;border-color:var(--line)}.petc{display:flex;gap:10px;align-items:center;margin:10px 0}.petc .ava{width:64px;height:64px}
 .pf{margin-bottom:14px}.pf img{display:block;width:100%;height:auto;border-radius:12px;background:#fff}
 .pfm{text-align:center;font-weight:700;font-size:20px;margin:6px 0 0;color:var(--ink)}.pfm.neg{color:var(--red)}
 .lvst{text-align:center;line-height:1;margin:8px 0 0}.lvst .big{color:#f2b705;font-size:30px;letter-spacing:3px;text-shadow:0 1px 0 #a87a00}.lvst .sm i{font-style:normal;font-size:17px;color:transparent;-webkit-text-stroke:1.2px #c9a227;margin:0 2px}.lvst .sm i.on{color:#f2c230;-webkit-text-stroke:1.2px #b8860b}
@@ -752,6 +752,7 @@ function sideView() {
   <h3>Тёмные стороны</h3>${NEG.map(k => bar(k, 'neg')).join('')}
   <h3>Мир вокруг</h3>${RES.map(k => bar(k, 'rs')).join('')}
   <p class="note">Направления: ${Object.keys(S.lv).map(d => `<span class="tag">${DIRS[d].n}, ур. ${S.lv[d]}</span>`).join(' ')}</p>
+  ${mate() ? `<div class="petc"><span class="ava">${mateImg(mate().img, 64)}</span><span><b>${esc(mate().name)}</b><br><small class="note">${S.married ? g('муж', 'жена') : S.eng ? g('жених', 'невеста') : g('любимый', 'любимая')}</small></span></div>` : ''}
   ${pets().sort((a, b) => a.m - b.m).map(p => `<div class="petc"><span class="ava pa">${petImg(p.img, 56)}</span><span><b>${esc(p.name)}</b><br><small class="note">${PETS[p.k].n.toLowerCase()}, с ${p.m}-го месяца${p.jung ? ', кормится сам' : ''}</small></span></div>`).join('')}
   <p class="note">${famStatus()}${S.book ? ` · пишет книгу (${S.bookP || 0}%)` : S.bookDone ? ' · автор книги' : ''}${S.complaints ? ' · жалоб: ' + S.complaints : ''}</p>
   ${linkCard('pz')}`;
@@ -1053,6 +1054,64 @@ function homeAct() {
   return pick(['Вы смотрели сериал и ни разу не подумали о работе.', 'Ужин, прогулка и долгий разговор не о клиентах.']) + ' ' + ch({close:12, lone:-15, fat:-8});
 }
 
+// ===== Свидания: место выбирает игрок; первое удачное свидание — выбор, с кем (img/partner/<пол>-<возраст>-<1..4>.webp) =====
+const MATEN = {f:{young:['Аня', 'Катя', 'Лиза', 'Даша'], mid:['Ольга', 'Наталья', 'Марина', 'Света'], old:['Елена', 'Татьяна', 'Ирина', 'Людмила']},
+  m:{young:['Артём', 'Кирилл', 'Дима', 'Никита'], mid:['Андрей', 'Сергей', 'Алексей', 'Павел'], old:['Михаил', 'Игорь', 'Владимир', 'Николай']}};
+const mateSex = () => S.sex === 'f' ? 'm' : 'f';
+function mateOpts() { const s = mateSex(), a = MATEN[s][S.age] ? S.age : 'mid'; return MATEN[s][a].map((name, i) => ({img:`${s}-${a}-${i + 1}`, name})); }
+function mate() { if (S.partner && !S.mate) S.mate = pick(mateOpts()); return S.partner ? S.mate : null; }
+const mateImg = (k, w) => `<img src="img/partner/${k}.webp" width="${w || 256}" height="${w || 256}" alt="">`;
+// c — цена, fx — эффект вечера вдвоём, b — бонус к шансу, что первое свидание продолжится
+const DATES = {
+  walk:{n:'Прогулка в парке', c:0, b:0, fx:{close:8, lone:-10, fat:-8},
+    t:['Вы два часа гуляли по парку и кормили уток. Утки — единственные, кто за день ничего от вас не хотел.', 'Прогулка вдоль реки, разговор ни о чём и обо всём. Шагомер насчитал двенадцать тысяч шагов и ни одной интерпретации.'],
+    ok:'Вы гуляли по парку, пока не стемнело, и даже не заметили, что замёрзли.', no:'Прогулка была приятной, но разговор всё время сворачивал на погоду. К концу вы знали прогноз на неделю и больше ничего.'},
+  cinema:{n:'Кино', c:1500, b:-5, fx:{close:7, lone:-10, fat:-10, anx:-3},
+    t:['Вы смотрели комедию и смеялись в одних и тех же местах. Это лучший тест на совместимость.', 'Фильм оказался про психотерапевта. Вы всю дорогу шёпотом объясняли, что так не бывает. Кажется, это было мило. Наверное.'],
+    ok:'После фильма вы ещё час спорили о концовке в кафе напротив. Спор оказался лучшей частью вечера.', no:'Два часа в темноте и молчании. Похоже на сессию с трудным клиентом, только с попкорном.'},
+  cafe:{n:'Кафе', c:3000, b:5, fx:{close:10, lone:-12, fat:-6},
+    t:['Кофе, пирожные и разговор, в котором никто не сказал «а что ты при этом чувствуешь». Вы держались.', 'Вы сидели в кафе, пока официант не начал вежливо переворачивать стулья.'],
+    ok:'Капучино остыл, потому что вы проговорили два часа. Хороший знак.', no:'Кофе был отличный. Собеседник — вежливый. Искры не было. Был только счёт.'},
+  home:{n:'Ужин дома', c:2000, b:-10, fx:{close:10, lone:-12, fat:-5},
+    t:['Вы готовили вдвоём. Паста подгорела, зато вы вспомнили, как это — смеяться до слёз.', 'Ужин при свечах на кухне. Свечи купили в отделе «для ароматерапии», так что пахло лавандой и немного тревогой.'],
+    ok:'Звать на первое свидание к себе было смело. Но вы приготовили лучшую в жизни пасту, и это сработало.', no:'Приглашение домой на первом свидании насторожило. Особенно когда гость увидел у вас на полке «Психопатологию обыденной жизни».'},
+  exhibit:{n:'Выставка', c:2000, b:5, fx:{close:9, lone:-10, fat:-4, refl:2},
+    t:['На выставке современного искусства вы полчаса стояли у пустой рамы. Оказалось, это огнетушитель. Смеялись до конца экспозиции.', 'Вы ходили по залам и придумывали картинам диагнозы. Шагал — тревожное расстройство, Малевич — явно сопротивление.'],
+    ok:'Вы обсудили каждую картину и, кажется, немного друг друга.', no:'У инсталляции «Пустота» собеседник честно сказал: «Я тут ничего не вижу». Вы тоже. Больше общего не нашлось.'},
+  theatre:{n:'Театр', c:8000, b:8, fx:{close:13, lone:-14, fat:-6, burn:-3},
+    t:['«Чайка» в хорошей постановке. В антракте вы поставили Треплеву диагноз, а в финале всё равно плакали.', 'Спектакль шёл три с половиной часа. Вы держались за руки все три с половиной.'],
+    ok:'Вы смотрели Чехова и в антракте выяснили, что вам обоим жалко всех героев. Для начала отношений это очень много.', no:'Спектакль был прекрасный, но в антракте ' + 'обсуждать было нечего: собеседник проспал первый акт.'},
+  rest:{n:'Ресторан', c:15000, b:10, fx:{close:16, lone:-15, fat:-6, anx:-3},
+    t:['Ресторан с видом на город. Официант назвал вас «прекрасной парой», и вы впервые не стали это анализировать.', 'Вы заказали дегустационный сет из девяти блюд. На седьмом поняли, что счастливы. На девятом — что объелись.'],
+    ok:'Белые скатерти, живая музыка и разговор до закрытия. Похоже, это начало чего-то настоящего.', no:'Ресторан был роскошный, а вечер — нет. Зато вы теперь знаете, как выглядит фуа-гра.'}
+};
+function dateModal() {
+  const m = mate();
+  modal(m ? `Вечер с ${S.married ? g('мужем', 'женой') : g('любимым', 'любимой')}: ${esc(m.name)}` : 'Свидание', `<p>${m ? 'Куда пойдём?' : 'Знакомый знакомых пригласил вас на свидание. Место выбираете вы. Чем лучше место, тем выше шанс, что будет второе.'}</p>`,
+    [...Object.entries(DATES).map(([k, d]) => ({l:`${d.n} · ${d.c ? rub(d.c) : 'бесплатно'}`, s:m ? fxShow(d.fx) : (d.b > 0 ? 'шанс выше' : d.b < 0 ? 'шанс ниже' : 'обычный шанс'), dis:S.money < d.c, f:() => dateGo(k)})),
+     {l:'Передумать', f:homeModal}]);
+}
+function dateGo(k) {
+  const d = DATES[k], st = S.st; S.slots -= 1; S.home = true; cnt('date');
+  let r;
+  if (S.partner) {
+    if (st.cyn > 50 && Math.random() < .4) r = `${d.n}. «Ты опять анализируешь меня как клиента!» Вечер не удался. ` + ch({money:-d.c, close:-8, anx:3});
+    else r = pick(d.t) + ' ' + ch(Object.assign({money:-d.c}, d.fx));
+    render(); return modal('Личная жизнь', `<div class="evr"><span class="ava">${mateImg(mate().img, 72)}</span><div><p>${r}</p></div></div>`);
+  }
+  if (rnd(100) < 30 + st.char / 2 + st.lone / 4 + d.b) { S.partner = true; st.close = 30; S.mate = null;
+    return matePick(d.ok + ' ' + ch({money:-d.c, lone:-15, anx:-5})); }
+  r = d.no + ' ' + ch({money:-d.c, lone:-5});
+  render(); modal('Свидание', `<p>${r}</p>`);
+}
+// Кто это был: четыре портрета противоположного пола того же возраста
+function matePick(txt, after) {
+  modal('Кажется, это начало отношений', `<p>${txt}</p><p>Кто ${g('он', 'она')}?</p>`, mateOpts().map(o => ({l:`<span class="ava mk"><img src="img/partner/${o.img}.webp" width="72" height="72" alt=""></span>${o.name}`, f:() => {
+    S.mate = o; render();
+    modal('Новые отношения', `<div class="evr"><span class="ava">${mateImg(o.img, 72)}</span><div><p>Теперь в вашей жизни есть ${o.name}. ${g('Он пишет вам', 'Она пишет вам')} «доброе утро» раньше, чем клиенты успевают написать «можно перенести?».</p></div></div>`, [{l:'Дальше', f:after || (() => { closeModal(); render(); })}]);
+  }})));
+}
+
 // ===== Питомцы: один на героя; вид, картинка (img/pets/<вид>1..4.webp) и кличка на выбор =====
 // mo — каждый месяц сам по себе, play — «Время с питомцем» (слот личной жизни), m — корм и ветеринар в месяц
 const PETS = {
@@ -1086,7 +1145,7 @@ const petImg = (k, w) => `<img src="img/pets/${k}.webp" width="${w || 256}" heig
 let PSEL = null, PNM = '';
 // «Личная жизнь»: свидание/вечер вдвоём, время с питомцем или поход за питомцем
 function homeModal() {
-  const P = S.pet && PETS[S.pet.k], o = [{l:S.partner ? (S.married ? g('Вечер с мужем', 'Вечер с женой') : g('Вечер с любимым', 'Вечер с любимой')) : 'Свидание', s:S.partner ? '+Близость, −Одиночество, −Усталость' : 'может начаться роман', f:() => homeGo(homeAct)}];
+  const P = S.pet && PETS[S.pet.k], o = [{l:S.partner ? `${S.married ? g('Вечер с мужем', 'Вечер с женой') : g('Вечер с любимым', 'Вечер с любимой')}: ${esc(mate().name)}` : 'Свидание', s:S.partner ? 'прогулка, кино, кафе, театр, ресторан, ужин дома…' : 'выберите место; может начаться роман', f:dateModal}];
   if (S.kid) o.push({l:`Время с ${kidW('дочкой', 'сыном')}: ${esc(S.kid.name)}`, s:fxShow(kidPlay()), f:() => homeGo(kidTime)});
   if (S.partner && !S.married && !S.eng && S.st.close >= 50) o.push({l:g('Сделать предложение самой', 'Сделать предложение'), s:'кольцо 40 000 ₽; чем выше Близость, тем вернее «да»', dis:S.money < 40000, f:() => homeGo(propose)});
   for (const p of pets()) o.push({l:`Время с питомцем: ${esc(p.name)}`, s:fxShow(petPlay(p)), f:() => homeGo(() => petTime(p))});
@@ -2063,7 +2122,7 @@ function showEvent(e) {
     more = more || {};
     let r = '', m = more.m;
     if (fx === 'kitten') return petPick('cat', true);
-    if (fx === 'meet') { S.partner = true; S.st.close = 30; r = 'Человек и правда хороший. И почти не травмированный. ' + ch({lone:-15}); m = 'joy'; }
+    if (fx === 'meet') { S.partner = true; S.st.close = 30; S.mate = null; return matePick('Человек и правда хороший. И почти не травмированный. ' + ch({lone:-15}), finishMonth); }
     else if (fx === 'marry') { r = engage(g('Вы сказали «да» раньше, чем он договорил. Кольцо великовато, но это мелочи.', 'Вы сделали предложение прямо у той витрины. Она сказала «да» и попросила кольцо из соседней. Логично.'), S.sex === 'm' ? {money:-40000} : {}); m = 'joy'; }
     else if (fx === 'try') { S.tryKid = S.month; r = 'Решено. Вы купили книгу «Первый год жизни ребёнка» и спрятали её от себя же под подушку. ' + ch({close:6, anx:3}); m = 'joy'; }
     else if (fx === 'preg') { S.preg = S.month; S.tryKid = 0; r = g('Муж молчал в трубку десять секунд, а потом закричал так, что услышал весь его офис.', 'Вы обнимали её минут пять. Потом оба пошли читать в интернете, что теперь делать, и оба испугались.') + ' Через девять месяцев в семье пополнение. ' + ch({close:10, anx:5, lone:-5}); m = 'joy'; }
@@ -2168,7 +2227,7 @@ function endMonth() {
   if (S.book) { S.bookP = Math.min(100, (S.bookP || 0) + 12 + rnd(8) + Math.round(st.refl / 10));
     if (S.bookP >= 100) { S.book = false; S.bookDone = true; L.push('<span class="up">Книга вышла! Тираж 3000 экземпляров, презентация в книжном и очередь за автографом из семи человек. ' + ch({fame:15, rep:5, money:120000, fat:-5}) + '.</span>'); }
     else L.push(`Книга пишется по ночам, готово ${S.bookP}%: ` + ch({fat:5, fame:1})); }
-  if (S.partner && st.close <= 0 && !S.preg) { L.push((S.married ? 'Развод. ' : 'Разрыв. ') + (S.kid ? kidT('{k} теперь живёт на два дома. ') : '') + ch({lone:25, anx:15})); S.partner = S.married = false; S.eng = 0; S.tryKid = 0; }
+  if (S.partner && st.close <= 0 && !S.preg) { L.push((S.married ? 'Развод. ' : 'Разрыв. ') + (S.kid ? kidT('{k} теперь живёт на два дома. ') : '') + ch({lone:25, anx:15})); S.partner = S.married = false; S.mate = null; S.eng = 0; S.tryKid = 0; }
   for (const [k, txt] of [['burn', 'Вы выгораете. Работа перестала радовать даже по пятницам. Помогут отпуск, личная терапия и близкие.'], ['anx', 'Тревога мешает спать. Может, пора к своему терапевту?'], ['lone', 'Вы давно ни с кем не говорили по-настоящему, кроме клиентов.']]) {
     if (st[k] > 75 && !S.warned[k]) { S.warned[k] = 1; S.warns++; S.firstWarn = S.firstWarn || S.month; L.push(`<span class="warn">Тревожный знак: ${txt}</span>`); }
     if (st[k] < 60) S.warned[k] = 0;
