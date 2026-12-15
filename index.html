@@ -177,6 +177,26 @@ button,select,input{font:inherit;font-size:16px}
 @media(max-width:600px){.sp-b{font-size:15px;padding:0 10px;white-space:nowrap}.sp-btns{gap:10px}.sp-far{background-position:30% 70%}}
 @media(prefers-reduced-motion:reduce){.sp-far,.sp{transition:none}}
 </style>
+<!-- Telegram Mini App: скрипт Telegram грузим только внутри Telegram. Данные запуска (там имя и id пользователя) убираем из адреса до Метрики,
+     а метку объявления (startapp=...) превращаем в UTM, чтобы Метрика видела, какое объявление привело игрока. -->
+<script>
+  (function () {
+    var h = new URLSearchParams(location.hash.slice(1));
+    if (!h.has('tgWebAppData') && !h.has('tgWebAppPlatform')) return;
+    var start = h.get('tgWebAppStartParam') || new URLSearchParams(h.get('tgWebAppData') || '').get('start_param') || '';
+    window.TG_START = start; window.TG_APP = true;
+    document.write('<script src="https://telegram.org/js/telegram-web-app.js"><\/script>');
+  })();
+</script>
+<script>
+  if (window.TG_APP) {
+    try { Telegram.WebApp.ready(); Telegram.WebApp.expand(); } catch (e) {}
+    var q = new URLSearchParams(location.search);
+    if (!q.has('utm_source')) { q.set('utm_source', 'telegram'); q.set('utm_medium', 'miniapp'); }
+    if (window.TG_START && !q.has('utm_content')) q.set('utm_content', window.TG_START);
+    history.replaceState(null, '', location.pathname + '?' + q.toString());
+  }
+</script>
 <!-- Yandex.Metrika counter (только на psy-sim.ru, чтобы локальные тесты не попадали в статистику) -->
 <script type="text/javascript">
   if (/(^|\.)psy-sim\.ru$/.test(location.hostname)) {
@@ -2424,6 +2444,17 @@ document.addEventListener('click', e => {
   else if (/\/\/t\.me\//.test(h)) goal('tg_click', {url:h});
   else if (/andreycbt\.ru/.test(h)) goal('site_click', {url:h});
 }, true);
+// ---------- Telegram Mini App: открыт ли внутри Telegram (см. <head>) ----------
+// tg_open — игру открыли как Mini App (параметр start — метка объявления). Ссылки на t.me открываем средствами Telegram, внешние — во внешнем браузере.
+if (window.TG_APP) {
+  goal('tg_open', {start: window.TG_START || 'none'});
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href]'); const W = window.Telegram && Telegram.WebApp;
+    if (!a || !W || !/^https?:/.test(a.href) || a.host === location.host) return;
+    e.preventDefault();
+    if (/^https:\/\/t\.me\//.test(a.href)) W.openTelegramLink(a.href); else W.openLink(a.href);
+  });
+}
 // ---------- Галерея финалов: какие уже открыты в этом браузере ----------
 // «Тишину» в галерею не включаем: её нельзя превращать в цель для коллекции.
 const ENDS_KEY = 'psy-sim-ends';
