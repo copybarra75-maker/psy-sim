@@ -6,6 +6,8 @@
 <title>Симулятор жизни психолога — юмористическая браузерная игра о профессии психолога</title>
 <meta name="description" content="Бесплатная браузерная игра с юмором: выучитесь на психолога, выберите направление от психоанализа до КПТ, ведите клиентов картами-техниками, зарабатывайте репутацию и постарайтесь не выгореть.">
 <link rel="canonical" href="https://psy-sim.ru/">
+<link rel="alternate" hreflang="ru" href="https://psy-sim.ru/">
+<link rel="alternate" hreflang="en" href="https://psy-sim.ru/en/">
 <meta name="robots" content="index, follow">
 <meta name="theme-color" content="#5a2a52">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -174,6 +176,7 @@ button,select,input{font:inherit;font-size:16px}
 .sp-b.wide{grid-column:1/-1;background:#5a2a52;color:#fff;box-shadow:0 6px 0 #3a1634,0 14px 30px rgba(40,10,30,.3)}.sp-b.wide:active{box-shadow:0 2px 0 #3a1634}
 .sp-glow{right:-6vw;top:8vh;width:min(60vw,90vh);aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,rgba(255,200,90,.35),rgba(255,190,80,0));mix-blend-mode:soft-light}
 .sp.intro .sp-far{scale:1.08}
+.sp-lang{display:inline-block;pointer-events:auto;margin-top:clamp(10px,2vh,18px);font:500 14px Rubik,system-ui,sans-serif;color:#5e3d55;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:600px){.sp-b{font-size:15px;padding:0 10px;white-space:nowrap}.sp-btns{gap:10px}.sp-far{background-position:30% 70%}}
 @media(prefers-reduced-motion:reduce){.sp-far,.sp{transition:none}}
 </style>
@@ -227,6 +230,7 @@ button,select,input{font:inherit;font-size:16px}
       <button type="button" class="sp-b alt" data-sp="login">Продолжить</button>
       <button type="button" class="sp-b wide" data-sp="guest">Начать приём без формальностей</button>
     </div>
+    <a class="sp-lang" href="en/" hreflang="en" lang="en">English version</a>
   </div>
   <div class="sp-l sp-glow" data-k="40"></div>
 </div>
