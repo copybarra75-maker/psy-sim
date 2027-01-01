@@ -131,10 +131,8 @@ button,select,input{font:inherit;font-size:16px}
 .promo{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:12px;background:var(--card);color:var(--ink);text-decoration:none;font-size:14px;margin-top:10px}
 .promos .promo{margin-top:0}
 .promo:hover{border-color:var(--plum)}.promo:focus-visible{outline:3px solid var(--mus);outline-offset:2px}
-.promo img{width:60px;height:90px;object-fit:cover;border-radius:4px;flex:none;background:var(--line)}
 .promo>span{display:flex;flex-direction:column;gap:2px;min-width:0}
 .promo small{color:var(--mut);font-size:12px}.promo b{font-size:15px}.promo em{font-style:normal;color:var(--plum);font-weight:600;margin-top:4px}
-.promo.bk{border-left-color:var(--mus)}
 .res .ex{margin:10px 0}.res .ex .tip b{font-weight:600}
 .evr{display:flex;gap:14px;align-items:flex-start}.evr .ava{width:72px;height:72px;align-self:flex-start;border-color:var(--line)}.evr>div{flex:1}.evr .tip{margin-top:8px}
 .cl.sc{border-color:var(--plum)}.tag.st{background:var(--plum);color:#fff;display:table;margin:0 0 6px}.tag.pr{background:var(--plum);color:#fff;font-size:12px;font-weight:500;padding:1px 8px;vertical-align:1px}.tag.bad{background:#c2553a;color:#fff;font-size:12px;padding:1px 8px}.opt s{opacity:.6}.mod h3{margin:14px 0 6px;font-size:16px}
@@ -1588,7 +1586,7 @@ function studyModal(d) {
   modal('Study', `<p>Courses refresh every season, once every three months. A new school will appear in your deck, a familiar one will level up.</p>
     ${specialList(S.slots, u => u + ' ' + (u === 1 ? 'slot' : 'slots'))}
     <div class="fld"><label for="sd">School</label><select id="sd" data-sd="1">${dirKeys().map(k => `<option value="${k}" ${k === d ? 'selected' : ''}>${DIRS[k].n}${k in S.lv ? ', lv. ' + S.lv[k] : ''}</option>`).join('')}</select></div>
-    ${progList(d, S.slots, u => u + ' ' + (u === 1 ? 'slot' : 'slots'))}${studyPromo(d)}`, [{l:'Never mind', f:render}]);
+    ${progList(d, S.slots, u => u + ' ' + (u === 1 ? 'slot' : 'slots'))}${studyPromo()}`, [{l:'Never mind', f:render}]);
 }
 
 // ---------- События месяца: дилеммы с последствиями ----------
@@ -1925,7 +1923,7 @@ const LATER = {
 // Глава наступает в конце месяца, если с клиентом была сессия. Ответ: [надпись, эффект героя, {pr, tr}, верный ход, текст, доп.].
 // Развязка зависит от верных ходов, Проблемы и Доверия: прорыв, рецидив или «ушёл к коучу».
 const STORIES = {
-  lena:{n:'Helen', a:'31, PhD student', f:1, q:'I’ve made a therapy plan. It’s in Excel, forty tabs.', pr:60, tr:25, like:['cog','warm'], dis:['mystic','fast'], col:'#7aa6d6', bk:[74613063, 74641184],
+  lena:{n:'Helen', a:'31, PhD student', f:1, q:'I’ve made a therapy plan. It’s in Excel, forty tabs.', pr:60, tr:25, like:['cog','warm'], dis:['mystic','fast'], col:'#7aa6d6',
     ok:['Oh. That’s not in the plan, but I like it.','Can I put that in a spreadsheet? Kidding. Probably.'], no:['That wasn’t in my plan.','I did everything wrong, didn’t I?'],
     b:[
       {x:'Helen brings a printout: "Success criteria for my therapy, version 7". Item 12: "Stop controlling everything (by March 15)".', o:[
@@ -1944,7 +1942,7 @@ const STORIES = {
     e:{win:'Helen defended. As thanks she sent a spreadsheet: "What I learned in therapy". It has three rows, and it’s the best document she’s ever written.',
        relapse:'The pre-defense was postponed, and Helen is writing plans at night again. But now every plan ends with the line "it’s okay if it’s not perfect". She’ll come back when she’s ready.',
        coach:'Helen left for a productivity coach. Now she has a habit tracker, a tracker for her trackers and a "Defend in 21 Days" marathon.'}},
-  gena:{n:'Gary', a:'39, construction foreman', q:'My wife said: either a therapist or my mother’s. I chose you, you’re closer.', pr:55, tr:15, like:['fast','cog'], dis:['feel','deep'], col:'#c4884a', bk:[75014009, 72995552],
+  gena:{n:'Gary', a:'39, construction foreman', q:'My wife said: either a therapist or my mother’s. I chose you, you’re closer.', pr:55, tr:15, like:['fast','cog'], dis:['feel','deep'], col:'#c4884a',
     ok:['Well… makes sense. Like putting a level on it.','Hm. Don’t tell my wife, but I feel better.'], no:['Are you talking about feelings now? I’ll pass.','Can you keep it simple? I work with concrete.'],
     b:[
       {x:'Gary talks about the renovation for the whole hour. Not a word about his wife. At the end he asks if the visit will count.', o:[
@@ -1963,7 +1961,7 @@ const STORIES = {
     e:{win:'Gary and his wife go to salsa classes. He sent a video: off-beat, but smiling. Thanks to word of mouth, his crew chief booked a session with you.',
        relapse:'Gary stopped coming: "I feel kind of better." In six months his wife will send him back to you. Or to his mother’s.',
        coach:'Gary left for a masculine-energy coach. Now he hugs trees on weekends. His wife says it’s even calmer this way.'}},
-  zoya:{n:'Mrs. Palmer', a:'71, retiree', f:1, q:'I have no one to talk to, and you don’t charge much. Well, not more than the pharmacy.', pr:55, tr:30, like:['warm','meaning'], dis:['fast','cog'], col:'#b07fb0', bk:[72713008, 73373627],
+  zoya:{n:'Mrs. Palmer', a:'71, retiree', f:1, q:'I have no one to talk to, and you don’t charge much. Well, not more than the pharmacy.', pr:55, tr:30, like:['warm','meaning'], dis:['fast','cog'], col:'#b07fb0',
     ok:['Now that’s more like it. Like talking to a clever person.','I’d better go, the bus. But I’ll be back!'], no:['Oh, you talk so complicated, dear.','They’d tell me that at the clinic too.'],
     b:[
       {x:'Mrs. Palmer brings cabbage pies: "You’re skin and bones! Eat, it’s not a bribe."', o:[
@@ -1981,7 +1979,7 @@ const STORIES = {
     e:{win:'Mrs. Palmer sings in the choir and bakes pies for the entire second row. She comes to see you once a month, "to share the news".',
        relapse:'In winter the choir closed for renovations, and the insomnia came back. But Mrs. Palmer knows what to do and sometimes calls: "I’m airing the room!"',
        coach:'Mrs. Palmer found a "coach for grandmas" online and now runs livestreams for retirees herself. She has more followers than you.'}},
-  denis:{n:'Dennis', a:'27, startup founder', q:'Can we do the session at 1.5× speed? I have a call with an investor.', pr:55, tr:20, like:['fast','cog'], dis:['deep','mystic'], col:'#4fae7f', bk:[74641184, 74573033],
+  denis:{n:'Dennis', a:'27, startup founder', q:'Can we do the session at 1.5× speed? I have a call with an investor.', pr:55, tr:20, like:['fast','cog'], dis:['deep','mystic'], col:'#4fae7f',
     ok:['Okay, that’s an insight. Putting it in Notion.','Scalable. I like it.'], no:['That doesn’t convert into results.','Can we get to the point? Time is money.'],
     b:[
       {x:'Instead of payment, Dennis offers 0.5% of his startup: "In a year that’s a million. Or zero. Probably a million."', o:[
@@ -1999,7 +1997,7 @@ const STORIES = {
     e:{win:'Dennis works at the corporation, builds his own project in the evenings and sleeps eight hours. He says it’s the boldest pivot of his life.',
        relapse:'Dennis launched a new startup and isn’t sleeping again. But his calendar now has a "therapy session", and he doesn’t move it. Almost.',
        coach:'Dennis left for a business coach who promised to "level up his mindset to unicorn". Mindset leveled up, startup shut down.'}},
-  stas:{n:'Stan', a:'29, fitness trainer', q:'I bench 300 pounds. But on the subway my heart jumps out of my chest. Is that normal?', pr:60, tr:20, like:['fast','cog','trauma'], dis:['mystic','deep'], col:'#d0654f', bk:[74573033, 74664939],
+  stas:{n:'Stan', a:'29, fitness trainer', q:'I bench 300 pounds. But on the subway my heart jumps out of my chest. Is that normal?', pr:60, tr:20, like:['fast','cog','trauma'], dis:['mystic','deep'], col:'#d0654f',
     ok:['Got it. Like a set at the barbell: inhale, exhale, hold.','Listen, it works. Like creatine, but for the head.'], no:['That’s like cardio without a heart rate monitor. Unclear.','My pulse is 120 right now. From your technique.'],
     b:[
       {x:'Stan is sure he’s having a heart attack. The third this month. The cardiologist said "healthy as a horse", but Stan suspects the horse doesn’t know either.', o:[
@@ -2018,7 +2016,7 @@ const STORIES = {
     e:{win:'Stan leads a group at the shopping mall and rides the subway. His diagram still hangs in the locker room, and someone has written under it: "It works!"',
        relapse:'Before a competition the panic came back, and Stan is running to work again. But now he knows it’s not a heart attack, and that’s half the battle.',
        coach:'Stan left for a "masculine strength" coach. Now he does ice baths and says panic is afraid of the cold. The panic has not commented yet.'}},
-  tamara:{n:'Tamara', a:'45, mother of a teenager', f:1, q:'My son hasn’t left his room for five days. Just "mom, leave me alone" and the sound of gunfire.', pr:60, tr:25, like:['warm','feel','cog'], dis:['fast','mystic'], col:'#c27ba0', bk:[72694798, 75014009],
+  tamara:{n:'Tamara', a:'45, mother of a teenager', f:1, q:'My son hasn’t left his room for five days. Just "mom, leave me alone" and the sound of gunfire.', pr:60, tr:25, like:['warm','feel','cog'], dis:['fast','mystic'], col:'#c27ba0',
     ok:['You said that in a way that, for the first time, I didn’t get offended.','You know, today I’ll knock on his door. Just knock.'], no:['Easy for you to say, he’s not your son.','I need results, not my feelings.'],
     b:[
       {x:'Tamara brings a printout of her son’s chats with his friends: "I found it. By accident. On his phone. Behind a password."', o:[
@@ -2036,7 +2034,7 @@ const STORIES = {
     e:{win:'Tamara speaks Italian, her son comes out for dinner, and sometimes they play together. His friends now consider her "not suffocating". That’s the highest honor.',
        relapse:'Before exams it’s war at home again. But Tamara no longer reads her son’s chats, so at least it’s a war with rules.',
        coach:'Tamara left for a "conscious parenting" coach and bought the course "Get Your Child Back in 21 Days". The child doesn’t know about the course yet.'}},
-  violetta:{n:'Violet', a:'36, fellow therapist', f:1, q:'I’m a therapist myself, so let’s skip your techniques. I know them all.', pr:55, tr:15, like:['deep','meaning'], dis:['fast','cog'], col:'#8e6fb8', bk:[74613063, 73727176],
+  violetta:{n:'Violet', a:'36, fellow therapist', f:1, q:'I’m a therapist myself, so let’s skip your techniques. I know them all.', pr:55, tr:15, like:['deep','meaning'], dis:['fast','cog'], col:'#8e6fb8',
     ok:['Hm. I don’t know that technique. Or I do, but it works on me.','Okay. That wasn’t by the textbook. I liked it.'], no:['Oh, a classic. Chapter four.','If I were you, I’d have paused longer.'],
     b:[
       {x:'Violet comments on every sentence you say: "Oh, reflecting feelings. Classic. And now comes the pause, right?"', o:[
@@ -2054,7 +2052,7 @@ const STORIES = {
     e:{win:'Violet works three days a week, and on Fridays she sings in a cover band called "Transference & Countertransference". Sometimes she sends you clients. She really does.',
        relapse:'Violet has taken on forty clients again. But now she calls her supervisor every evening and honestly says: "I’m doing it again." That’s progress.',
        coach:'Violet left for a coach, and six months later became a coach for therapists herself. Her course "Burnout as a Resource" sells great.'}},
-  oleg:{n:'Mr. Oliver', a:'52, government official', q:'I need nobody to find out. Nobody at all. Not even me.', pr:60, tr:10, like:['cog','deep'], dis:['feel','mystic'], col:'#5b6b8c', vip:true, bk:[74664939, 73373627],
+  oleg:{n:'Mr. Oliver', a:'52, government official', q:'I need nobody to find out. Nobody at all. Not even me.', pr:60, tr:10, like:['cog','deep'], dis:['feel','mystic'], col:'#5b6b8c', vip:true,
     ok:['Duly noted. In a good way.','That’s… reasonable. Put it in the minutes. No, don’t put it in the minutes.'], no:['That matter is outside my remit.','Let’s skip the feelings. I have a meeting.'],
     b:[
       {x:'Mr. Oliver arrives in dark glasses and parks two blocks away. He pays cash, in an envelope. The envelope says "Dentist".', o:[
@@ -2072,7 +2070,7 @@ const STORIES = {
     e:{win:'Mr. Oliver told his wife about therapy, and now they come together. There’s a fishing rod in his office, and his department has a new rule: "no calls after seven". They say the department looks younger.',
        relapse:'After a crunch period Mr. Oliver is saying yes to everyone again. But once a month he comes in "just to check I can still say no".',
        coach:'Mr. Oliver left for a leadership coach, who taught him to "hold the frame". His subordinates are now twice as afraid of him.'}},
-  nyuta:{n:'Annie', a:'22, student', f:1, q:'I watched TikTok: I have ADHD, PTSD, OCD and a toxic mom. Please confirm.', pr:50, tr:25, like:['warm','fast','feel'], dis:['deep','meaning'], col:'#e07fae', bk:[74748973, 72694798],
+  nyuta:{n:'Annie', a:'22, student', f:1, q:'I watched TikTok: I have ADHD, PTSD, OCD and a toxic mom. Please confirm.', pr:50, tr:25, like:['warm','fast','feel'], dis:['deep','meaning'], col:'#e07fae',
     ok:['That’s such an insight. Can I post it?','Okay, I get it. I think. Yes, I get it.'], no:['TikTok said something different.','You’re invalidating my trauma right now. I think.'],
     b:[
       {x:'Annie brings screenshots: "Ten signs you’re an indigo empath". Nine matched.', o:[
@@ -2090,7 +2088,7 @@ const STORIES = {
     e:{win:'Annie passed all her retakes and got a dog. She renamed her blog "Life with a Corgi and No Diagnoses". She has more followers now.',
        relapse:'A month later Annie found a new syndrome in herself. But now she says it herself: "Okay, I’ll check with a doctor, not TikTok."',
        coach:'Annie left for a "dopamine coach". Now she has a dopamine detox, a dopamine menu and dopamine debt for the course.'}},
-  alina:{n:'Alina', a:'31, blogger', f:1, q:'I have forty thousand followers, and they all live better than I do. I checked.', pr:55, tr:25, like:['warm','feel','cog'], dis:['deep','mystic'], col:'#d9739b', bk:[74613063, 74671988],
+  alina:{n:'Alina', a:'31, blogger', f:1, q:'I have forty thousand followers, and they all live better than I do. I checked.', pr:55, tr:25, like:['warm','feel','cog'], dis:['deep','mystic'], col:'#d9739b',
     ok:['Wait, let me write that down. Not for stories. For me.','Weird. I feel lighter, and there’s nothing to photograph.'], no:['One blogger’s therapist said something different.','My audience won’t like this.'],
     b:[
       {x:'Alina scrolls her feed right in the session: "Look, Katie’s in the Maldives again. And I’m in Ohio."', o:[
@@ -2108,7 +2106,7 @@ const STORIES = {
     e:{win:'Alina posts once a week and calls her blog "diary of an ordinary person". She has fewer followers, but they read more closely. Katie’s Maldives don’t bother her anymore. Almost.',
        relapse:'Alina is recounting her reach at night again. But now she sets a "time to sleep" alarm and sometimes listens to it.',
        coach:'Alina left for a "personal brand coach". Now she has a personality unboxing, a content plan and a personality that never got unboxed.'}},
-  pavel:{n:'Mr. Paulson', a:'61, just retired', q:'For thirty years I was chief engineer. Now I’m chief of seedlings. My wife says I’m driving her crazy.', pr:55, tr:15, like:['cog','meaning','fast'], dis:['feel','mystic'], col:'#7a8fa6', bk:[73494016, 74641184],
+  pavel:{n:'Mr. Paulson', a:'61, just retired', q:'For thirty years I was chief engineer. Now I’m chief of seedlings. My wife says I’m driving her crazy.', pr:55, tr:15, like:['cog','meaning','fast'], dis:['feel','mystic'], col:'#7a8fa6',
     ok:['Logical. Like a spec sheet.','Hm. I never thought about that. Didn’t think about it for thirty years.'], no:['This is some kind of poetry.','We didn’t discuss things like this at the plant.'],
     b:[
       {x:'Mr. Paulson made his wife a cleaning schedule. With a Gantt chart. His wife went to stay with her sister.', o:[
@@ -2126,7 +2124,7 @@ const STORIES = {
     e:{win:'Mr. Paulson consults for the plant on Tuesdays, waltzes on Thursdays and teaches his grandson to solder on weekends. The seedlings are alive too, though they get less attention.',
        relapse:'In winter the plant closed the project, and Mr. Paulson is drawing schedules for his wife again. But now he shows them to you before putting them on the fridge.',
        coach:'Mr. Paulson left for a "mindful retirement coach". He’s paying for the marathon "A Second Youth in 30 Days". The first one, they say, was cheaper.'}},
-  kira:{n:'Kira', a:'27, accountant', f:1, q:'I check the iron forty times. Then I take a photo. Then I check the photo.', pr:60, tr:25, like:['cog','fast','warm'], dis:['mystic','meaning'], col:'#6fa89a', bk:[73199492, 74573033],
+  kira:{n:'Kira', a:'27, accountant', f:1, q:'I check the iron forty times. Then I take a photo. Then I check the photo.', pr:60, tr:25, like:['cog','fast','warm'], dis:['mystic','meaning'], col:'#6fa89a',
     ok:['Scary. But I think I can do it.','Forty times is a lot. It’s like I’m hearing it for the first time.'], no:['What if you’re wrong and it’s still on?','I need to check everything again.'],
     b:[
       {x:'Kira asks: "Tell me the iron is definitely off. I’ll feel better, honestly."', o:[
@@ -2144,7 +2142,7 @@ const STORIES = {
     e:{win:'Kira checks the iron once and leaves. Sometimes she goes back, but laughing. She deleted the photos of the iron and freed up twelve gigabytes.',
        relapse:'After a vacation the checking came back, but Kira knows what to do. She has a reminder in her notes: "Anxiety isn’t a fact. It’s a loan."',
        coach:'Kira left for a "productivity coach". Now she doesn’t check the iron, she checks her habit tracker. Forty times a day.'}},
-  semen:{n:'Sam', a:'36, logistics manager', q:'I start a diet every Monday. For six years. That’s about three hundred Mondays.', pr:55, tr:20, like:['warm','cog','fast'], dis:['deep','mystic'], col:'#b8925a', bk:[73154283, 74641184],
+  semen:{n:'Sam', a:'36, logistics manager', q:'I start a diet every Monday. For six years. That’s about three hundred Mondays.', pr:55, tr:20, like:['warm','cog','fast'], dis:['deep','mystic'], col:'#b8925a',
     ok:['No one’s ever understood me like that. Not even the fridge.','Makes sense. No strict diet? Sounds suspicious, but let’s try it.'], no:['I just need willpower.','My trainer said it’s all about discipline.'],
     b:[
       {x:'Monday. Sam is on buckwheat and water. Tuesday. Sam ate a cake at night. The whole thing.', o:[
@@ -2171,17 +2169,14 @@ function storyClient(k) {
 }
 const storyBusy = () => [...S.clients, ...S.queue].filter(c => c.sk).map(c => c.sk);
 const storyFree = () => Object.keys(STORIES).filter(k => !S.stories.some(s => s.k === k) && !storyBusy().includes(k));
-// Развязка истории: запоминаем исход, даём награду, иногда — уместная книга автора
+// Развязка истории: запоминаем исход, даём награду
 function storyEnd(cl, e) {
   const s = STORIES[cl.sk];
   cl.gone = 1; S.stories.push({k:cl.sk, e, m:S.month}); if (e === 'win') cnt('fin');
   const fx = e === 'win' ? ch({rep:8, emp:3, cyn:-4, money:PRICES[S.price] * 2}) : e === 'relapse' ? ch({refl:3, anx:2}) : ch({rep:-3, cyn:2});
   if (e === 'win' && cl.sk === 'gena') S.queue.push(newClient());
   if (e === 'coach') ADS().q = ADS().q || 'lost';
-  const a = ADS();
-  let bk = '';
-  if (e !== 'coach' && S.month - (a.sb || -9) >= 4 && Math.random() < .6) { a.sb = S.month; const b = BOOKS.find(x => x.id === s.bk[rnd(s.bk.length)]); if (b) bk = bookCard(b); }
-  return `<div class="tip"><b>Outcome: ${s.n}. ${sendLbl(cl.sk, e)}</b><p>${s.e[e]}</p><p class="note">${fx}.</p></div>${bk}`;
+  return `<div class="tip"><b>Outcome: ${s.n}. ${sendLbl(cl.sk, e)}</b><p>${s.e[e]}</p><p class="note">${fx}.</p></div>`;
 }
 function storyVerdict(cl) {
   if (cl.tr < 20) return 'coach';
@@ -2441,14 +2436,13 @@ function stat(kind) {
 const STAT_V = 'en-2026-12-10';
 const CLOUD_SLOT = 9; // английская версия хранит облачное сохранение в слоте 9, русская в 0
 // ---------- Цели Яндекс Метрики (счётчик в <head>, работает только на psy-sim.ru) ----------
-// game_start — начал партию, turn10 / turn20 — сделал 10 / 20 ходов, game_end — дошёл до финала (параметр: какой), book_click / tg_click / site_click — ушёл по ссылке автора.
+// game_start — начал партию, turn10 / turn20 — сделал 10 / 20 ходов, game_end — дошёл до финала (параметр: какой), tg_click / site_click — ушёл по ссылке автора.
 const YM_ID = 115010388;
 function goal(name, params) { try { if (typeof window.ym === 'function') window.ym(YM_ID, 'reachGoal', name, params || {}); } catch (e) {} }
 document.addEventListener('click', e => {
   const a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
   const h = a.href;
-  if (/litres\.ru/.test(h)) goal('book_click', {url:h});
-  else if (/\/\/t\.me\//.test(h)) goal('tg_click', {url:h});
+  if (/\/\/t\.me\//.test(h)) goal('tg_click', {url:h});
   else if (/andreycbt\.ru/.test(h)) goal('site_click', {url:h});
 }, true);
 // ---------- Telegram Mini App: открыт ли внутри Telegram (см. <head>) ----------
@@ -2677,63 +2671,18 @@ function endView() {
   <button class="btn main" data-restart="1">Play again</button></div>${S.end === 'silence' ? `<div class="scene">${scene(null)}</div>` : `<div class="port">${heroImg(S.end === 'patient' ? 'tired' : 'joy')}</div>`}</div></div>`;
 }
 
-// ---------- Свои продукты автора: «Полезности», супервизии, консультации, книги ----------
+// ---------- Свои продукты автора: «Полезности», супервизии, консультации ----------
 // Правила: «Полезности» — примерно половина показов; в итоге месяца реклама не чаще раза в 3 месяца;
-// на экране «Тишина» — только помощь, без книг. Обложки грузятся с ЛитРес по номеру книги.
+// на экране «Тишина» — только помощь.
 const LINKS = {
   pz:{u:'https://t.me/mnogopolzipsy', n:'Useful stuff for therapists', d:'A Telegram channel (in Russian): templates, checklists, techniques and case breakdowns. Free.'},
   sup:{u:'https://t.me/CBTSupervision', n:'CBT supervision', d:'Real supervision (in Russian): we’ll go over your difficult case.'},
   cons:{u:'https://andreycbt.ru', n:'Therapist consultations', d:'If things are hard for you yourself. The website andreycbt.ru or directly on Telegram @psypomog.', u2:'https://t.me/psypomog'}
 };
-const LR = 'https://www.litres.ru/book/';
-// k — повод: имя клиента, направление (d:…), шкала героя (s:…), финал (e:…), study — подходит для «Учёбы»
-const BOOKS = [
-  {id:74573033, u:'andrey-petrushin-33612397/perestan-sebia-nakruchivat-kognitivno-povedencheskaia-ter-74573033/', n:'Stop Winding Yourself Up', d:'CBT for anxiety and stress', k:['Megan','s:anx','e:patient']},
-  {id:72985562, u:'andrey-petrushin-336/perestan-sebya-nakruchivat-praktikum-kpt-protiv-stres-72985562/', n:'Stop Winding Yourself Up: A Workbook', d:'CBT against stress and anxiety', k:['Megan','d:cbt','study']},
-  {id:73245936, u:'andrey-petrushin-336/kognitivno-povedencheskaya-terapiya-depressii-poshago-73245936/', n:'CBT for Depression', d:'A step-by-step guide to action', k:['Laura','d:cbt','study']},
-  {id:74641184, u:'andrey-petrushin-33612397/paradoksy-motivatsii-pochemu-my-otkladyvaem-to-chto-vazhn-74641184/', n:'Paradoxes of Motivation', d:'Why we put off what matters', k:['Laura','Peter','e:quit','d:sfbt','d:coach']},
-  {id:74613063, u:'andrey-petrushin-33612397/uvol-svoego-kritika-kognitivno-povedencheskaia-terapiia-s-74613063/', n:'Fire Your Inner Critic', d:'CBT for self-esteem', k:['Kristen','e:license']},
-  {id:73065148, u:'andrey-petrushin-336/praktikum-po-kognitivno-povedencheskoy-terapii-samooc-73065148/', n:'A CBT Self-Esteem Workbook', d:'Exercises for every day', k:['Kristen','Susan','study']},
-  {id:72694699, u:'andrey-petrushin-336/svoboda-byt-soboy-kognitivno-povedencheskaya-terapiya-72694699/', n:'Free to Be Yourself', d:'CBT for overcoming codependency', k:['Susan']},
-  {id:72694798, u:'andrey-petrushin-336/vzroslye-otnosheniya-put-k-zdorovoy-separacii-ot-rodi-72694798/', n:'Grown-Up Relationships', d:'The path to healthy separation from parents', k:['Tyler','d:ta']},
-  {id:72750946, u:'andrey-petrushin-33612397/skazki-dlya-detey-samogo-raznogo-vozrasta-72750946/', n:'Fairy Tales for Children of All Ages', d:'Therapeutic fairy tales', k:['Tyler','e:retire','d:art']},
-  {id:72995552, u:'andrey-petrushin-336/sistemnaya-kognitivno-povedencheskaya-terapiya-semi-i-72995552/', n:'Systemic CBT for Families and Relationships', d:'Core theories and concepts', k:['Peter','s:close','study','d:fam']},
-  {id:75014009, u:'andrey-petrushin-33612397/sovremennaia-semeinaia-terapiia-prakticheskoe-rukovodstvo-75014009/', n:'Modern Family Therapy', d:'A practical guide to working with couples and families', k:['Peter','study','e:retire','d:fam']},
-  {id:74664939, u:'andrey-petrushin-33612397/paradoksy-myshleniia-pochemu-razum-oshibaetsia-iskazhaet-74664939/', n:'Paradoxes of Thinking', d:'Why the mind makes mistakes and still helps us survive', k:['Victor','Arthur','e:scandal','d:const']},
-  {id:74799168, u:'andrey-petrushin-33612397/paradoksy-vospriiatiia-pochemu-my-vidim-to-chego-net-ne-z-74799168/', n:'Paradoxes of Perception', d:'Why we see what isn’t there', k:['Arthur','d:hyp','d:nlp']},
-  {id:74423364, u:'andrey-petrushin-33612397/paradoksy-pamiati-kak-mozg-sozdaiot-proshloe-pochemu-vosp-74423364/', n:'Paradoxes of Memory', d:'How the brain creates the past', k:['d:psa','d:jung','d:emdr']},
-  {id:74671988, u:'andrey-petrushin-33612397/paradoksy-emotsii-skrytaia-logika-nashikh-chuvstv-74671988/', n:'Paradoxes of Emotion', d:'The hidden logic of our feelings', k:['d:gest','d:roj','s:anger','d:pd','d:body']},
-  {id:74748973, u:'andrey-petrushin-33612397/paradoksy-vnimaniia-pochemu-vnimanie-nas-podvodit-i-chto-74748973/', n:'Paradoxes of Attention', d:'Why attention fails us and what to do about it', k:['Kristen','s:fat']},
-  {id:73373627, u:'andrey-petrushin-336/terapiya-prinyatiya-neopredelennosti-sila-gibkogo-uma-73373627/', n:'Uncertainty Acceptance Therapy', d:'The power of a flexible mind', k:['Mrs. Ashford','d:exist','e:wise','d:act']},
-  {id:73494016, u:'andrey-petrushin-336/chelovek-epohi-neopredelennosti-tom-i-lichnost-v-sovr-73494016/', n:'People in an Age of Uncertainty. Vol. I', d:'The individual in the modern world', k:['d:exist','e:guru','e:usual']},
-  {id:73727176, u:'andrey-petrushin-336/chelovek-epohi-neopredelennosti-tom-ii-terapiya-priny-73727176/', n:'People in an Age of Uncertainty. Vol. II', d:'A guide for therapists', k:['study','e:school','tip']},
-  {id:74408127, u:'raznoe/terapiia-priniatiia-neopredelennosti-tom-iii-tekhniki-rossyp-iu-74408127/', n:'People in an Age of Uncertainty. Vol. III', d:'A scattering of techniques', k:['study','tip','d:act']},
-  {id:74043681, u:'andrey-petrushin-33612397/kpt-v-kartinkah-74043681/', n:'CBT in Pictures', d:'The simplest introduction to CBT', k:['d:cbt','hero','e:usual']},
-  {id:73199492, u:'andrey-petrushin-336/kogda-odnogo-raza-malo-praktikum-po-kpt-obsessivno-ko-73199492/', n:'When Once Is Not Enough', d:'A CBT workbook for OCD', k:['d:cbt','d:schema']},
-  {id:73154283, u:'andrey-petrushin-336/praktikum-po-kpt-dlya-izmeneniya-pischevogo-povedeniy-73154283/', n:'A CBT Workbook for Eating Behavior', d:'How to change your relationship with food', k:['d:cbt']},
-  {id:72713008, u:'andrey-petrushin-336/son-bez-usiliy-praktikum-kognitivno-povedencheskoy-te-72713008/', n:'Effortless Sleep', d:'A CBT workbook for insomnia', k:['s:fat','s:burn','e:patient','d:body']}
-];
 const ADS = () => S.ads || (S.ads = {m:0, n:0, tip:0, tips:0, last:0, q:null});
-// Книги под повод; если подходящих нет — любая. Недавно показанную не повторяем.
-function booksFor(keys, n) {
-  const a = ADS(), m = BOOKS.filter(b => b.id !== a.last && b.k.some(k => keys.includes(k)));
-  const pool = (m.length ? m : BOOKS.filter(b => b.id !== a.last)).slice().sort(() => Math.random() - .5);
-  const r = pool.slice(0, n || 1); if (r[0]) a.last = r[0].id; return r;
-}
-function bookCard(b) {
-  return `<a class="promo bk" href="${LR + b.u}" target="_blank" rel="noopener"><img src="https://cdn.litres.ru/pub/c/cover_200/${b.id}.jpg" width="60" height="90" alt="" loading="lazy" onerror="this.remove()"><span><small>A book by the game’s author (in Russian)</small><b>${b.n}</b><span>${b.d}</span><em>Read on LitRes ↗</em></span></a>`;
-}
 function linkCard(k, lead) {
   const L = LINKS[k];
   return `<a class="promo ${k}" href="${L.u}" target="_blank" rel="noopener"><span><small>${lead || 'From the game’s author'}</small><b>${L.n}</b><span>${L.d}</span><em>Open ↗</em></span></a>`;
-}
-function stateKeys() {
-  const st = S.st, k = [];
-  for (const c of S.clients || []) k.push(c.t.n);
-  if (S.dir) k.push('d:' + S.dir);
-  for (const s of ['anx', 'burn', 'fat', 'anger']) if (st[s] > 60) k.push('s:' + s);
-  if (S.partner && st.close < 40) k.push('s:close');
-  return k;
 }
 // Повод для совета супервизора (запоминаем, показываем в итоге месяца)
 function tipCue(id) { const a = ADS(); if (!a.q) a.q = id; }
@@ -2750,28 +2699,26 @@ const TIPS = {
 };
 function tipHtml(id) {
   const a = ADS(); a.tips++;
-  const link = a.tips % 3 === 0 ? `<a href="${LINKS.sup.u}" target="_blank" rel="noopener">Bring your own case to real supervision ↗</a>`
-    : a.tips % 3 === 1 ? `<a href="${LINKS.pz.u}" target="_blank" rel="noopener">Templates and checklists for cases like this: "Useful stuff for therapists" ↗</a>`
-    : (b => `<a href="${LR + b.u}" target="_blank" rel="noopener">More in the book "${b.n}" ↗</a>`)(booksFor(['tip', 'study'].concat(stateKeys()))[0]);
+  const link = a.tips % 2 === 0 ? `<a href="${LINKS.sup.u}" target="_blank" rel="noopener">Bring your own case to real supervision ↗</a>`
+    : `<a href="${LINKS.pz.u}" target="_blank" rel="noopener">Templates and checklists for cases like this: "Useful stuff for therapists" ↗</a>`;
   return `<div class="tip"><b>Supervisor’s tip</b><p>${TIPS[id]}</p><p class="note">${link}</p></div>`;
 }
-// Блок в итогах месяца: не чаще раза в 3 месяца; повод для совета важнее; иначе «Полезности» через раз с книгой
+// Блок в итогах месяца: не чаще раза в 3 месяца; повод для совета важнее; иначе «Полезности» через раз
 function monthPromo() {
   const a = ADS();
   if (S.month - a.m < 3) return '';
   a.m = S.month;
   if (a.q) { const id = a.q; a.q = null; return tipHtml(id); }
   a.n++;
-  return a.n % 2 ? linkCard('pz', 'While your clients think it over') : bookCard(booksFor(stateKeys())[0]);
+  return a.n % 2 ? linkCard('pz', 'While your clients think it over') : '';
 }
-function studyPromo(d) {
-  return `<div class="promos">${linkCard('pz', 'Free resources for your school')}${booksFor(['d:' + d, 'study'], 2).map(bookCard).join('')}</div>`;
+function studyPromo() {
+  return `<div class="promos">${linkCard('pz', 'Free resources for your school')}</div>`;
 }
-function endBook(id) { const a = ADS(); if (!a.eb) a.eb = booksFor(['e:' + id])[0].id; return BOOKS.find(b => b.id === a.eb) || BOOKS[0]; }
 function endPromo(id) {
   if (id === 'silence') return '';
   const cons = id === 'patient' ? linkCard('cons', 'If you recognized yourself') : '';
-  return `<div class="promos">${cons}${linkCard('pz', 'So that life turns out better than the game')}${bookCard(endBook(id))}${id === 'guru' || id === 'school' || id === 'wise' ? linkCard('sup') : ''}</div>`;
+  return `<div class="promos">${cons}${linkCard('pz', 'So that life turns out better than the game')}${id === 'guru' || id === 'school' || id === 'wise' ? linkCard('sup') : ''}</div>`;
 }
 
 function createView() {
